@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現況
 
-「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過；批次 2 在分支 `feat/batch-2-domain`（commit `41105e8`）。下一批是批次 3（管線與投影）。
+「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過。批次 3（`internal/projection` 管線與投影，commit `be35599`）稽核通過，留一項必修缺陷（落地前被拒的執行沒有失敗紀錄）。下一批是批次 4（唯讀 API、串流、畫面）。`npm run pipeline` 跑整合測試，須緊接在 `npm run reset` 之後。
 
 ## 指令
 
@@ -54,18 +54,18 @@ node tests/simulator.mjs         # 必須緊接在 reset 之後；會改變時�
 
 `Operations-Handbook.html` 是 PRD、工程設計、驗收手冊三份的 HTML 合訂本。
 
-文件衝突優先序：已簽核的決策 → PRD → 工程設計 → 草稿。發現衝突要提出，不要自行擇一。未簽的決策先照 Readiness §03 的「建議預設」（例如：保留 `tenant_id` 與 RLS 但只開一租戶、不部署 Temporal、dlt 擁有擷取游標、程式只依賴 S3 API）。
+文件衝突優先序：已簽核的決策 → PRD → 工程設計 → 草稿。發現衝突要提出，不要自行擇一。未簽的決策先照 Readiness §03 的「建議預設」（例如：保留 `tenant_id` 與 RLS 但只開一租戶、不部署 Temporal、程式只依賴 S3 API）。已決定的有：未知只查單不重送；管線採混合方案（D3、D7、D10）。
 
 ## 目標架構
 
-Go 模組化單體（API 與 worker 共用一個 PostgreSQL 交易域）+ Python 資料管線 + Nuxt 前端。四條互相隔離的路徑：
+Go 模組化單體（API、worker、營運資料管線共用一個 PostgreSQL 交易域）+ Nuxt 前端。分析路徑日後用 DuckDB 與 dbt，目前未建置。四條互相隔離的路徑：
 
-- **資料路徑**：ERP／Excel → dlt → 原始檔 → DuckDB、dbt → Parquet 與 manifest → PostgreSQL staging → 發佈並投影到 `object_current`。錯誤批次進隔離區，沿用最後成功版。
+- **資料路徑**：ERP／Excel → Go 管線（`internal/projection`）→ 原始檔 JSONL → 以 `internal/domain` 規則清洗 → Parquet 與 manifest → PostgreSQL staging → 發佈並投影到 `object_current`。manifest 與 Parquet 格式是與分析路徑之間的契約，改動視為破壞性變更。錯誤批次進隔離區，沿用最後成功版。
 - **互動路徑**：Nuxt → Go API（chi、由 OpenAPI 產生介面）→ 三層權限（PostgreSQL RLS → OpenFGA → Go 政策層遮罩）→ 已算好的投影 → SSE。
 - **執行路徑**：核准交易（單一本地交易寫入命令與 outbox）→ worker（租約、fencing token）→ ERP → 查單與回讀 → 對帳交易。
-- **分析路徑**：固定水位投影 → 物化 Parquet；匯出不得回灌或產生新操作。
+- **分析路徑**：已發佈的 Parquet、固定水位投影 → DuckDB、dbt → 物化 Parquet；匯出不得回灌或產生新操作。
 
-規劃目錄（Engineering §08）：`cmd/{api,worker,connector}`、`internal/{domain,projection,app,ports,adapters,db}`、`db/{queries,migrations}`（sqlc、Goose）、`contracts/`、`data/{ingest,dbt,assets}`、`apps/console`（Nuxt）、`infra/`、`tests/fixtures`。
+規劃目錄（Engineering §08）：`cmd/{api,worker,connector}`、`internal/{domain,projection,app,ports,adapters,db}`、`db/{queries,migrations}`（sqlc、Goose）、`contracts/`、`data/{dbt,assets}`（分析路徑，目前為空）、`apps/console`（Nuxt）、`infra/`、`tests/fixtures`。
 
 要點：
 

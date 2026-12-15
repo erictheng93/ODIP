@@ -114,7 +114,7 @@ WP0、WP1、WP2 同時開始。
 
 ## 04　本機環境
 
-需要：Go、Node.js、Python、PostgreSQL 16、Docker（OpenFGA 與 S3 相容儲存）。版本鎖定寫在儲存庫，升級留紀錄。
+需要：Go、Node.js、PostgreSQL 16、Docker；Python 只在建置分析路徑時需要（OpenFGA 與 S3 相容儲存）。版本鎖定寫在儲存庫，升級留紀錄。
 
 啟動順序（工程設計 §08）：
 

@@ -18,18 +18,26 @@
 
 | 路徑 | 輸入、處理與輸出 | 失敗時的隔離邊界 |
 |---|---|---|
-| 資料路徑 | ERP／Excel／文件 → dlt 或受控解析器 → 原始檔 → DuckDB、dbt → Parquet 與 manifest → PostgreSQL 暫存及發佈 | 錯誤批次停在隔離區，沿用最後成功版並註記時效 |
+| 資料路徑 | ERP／Excel／文件 → Go 管線（`internal/projection`）擷取或受控解析器 → 原始檔 → 以領域規則清洗 → Parquet 與 manifest → PostgreSQL 暫存及發佈 | 錯誤批次停在隔離區，沿用最後成功版並註記時效 |
 | 互動路徑 | Nuxt → Go API → OpenFGA 與業務政策 → PostgreSQL 當前物件、關聯與指標 → SSE 更新 | 使用者與批次工作不共用 DuckDB，畫面不等待建置 |
 | 執行路徑 | 核准交易 → outbox → 執行器 → ERP 業務 API → 查單與來源同步 → 對帳交易 → 畫面 | 外部呼叫不占用資料庫交易，結果不明時保留追蹤 |
-| 分析路徑 | 固定水位投影 → 遮罩與物化 → R2 Parquet → DuckDB 或 ClickHouse | 報表讀取獨立資源。匯出不得生成新操作 |
+| 分析路徑 | 已發佈的 Parquet 與 manifest、固定水位投影 → DuckDB、dbt 模型 → 遮罩與物化 → R2 Parquet → DuckDB 或 ClickHouse | 報表讀取獨立資源。匯出不得生成新操作 |
 
-**部署選擇。** 後端核心引擎已定案採用 Go。首版建議使用模組化單體架構，Go API 與獨立工作程序共用一個 PostgreSQL 交易域。Dagster 管理資料資產、排程、重跑及相依性。dlt 管擷取，dbt 管 SQL 模型，DuckDB 每次建置獨立檔案或單一寫入者 [7–9]。R2 存檔案及清單，不提供物件圖查詢。Nuxt 使用同源 API。Prometheus 收指標、Alertmanager 路由告警、Grafana 看工程健康。
+**部署選擇。** 後端核心引擎已定案採用 Go。首版建議使用模組化單體架構，Go API 與獨立工作程序共用一個 PostgreSQL 交易域。營運路徑的擷取、清洗與發佈由 Go 管線負責，以常駐迴圈加 `source_run` 排程，不部署 Dagster。分析路徑用 DuckDB 與 dbt，DuckDB 每次建置獨立檔案或單一寫入者 [7–9]。R2 存檔案及清單，不提供物件圖查詢。Nuxt 使用同源 API。Prometheus 收指標、Alertmanager 路由告警、Grafana 看工程健康。
+
+**管線分工（2026-12-15 決策）。** 原設計由 Python（dlt、dbt、DuckDB、Dagster）承擔整條資料路徑，現改為混合：
+
+- 營運路徑（來源 → `object_current`）用 Go。理由是 ERP 過期門檻 180 秒要求一兩分鐘一批、發佈須與投影同一個 PostgreSQL 交易、未提供／null／清空與版本判斷只保留 `internal/domain` 一份規則。
+- 分析路徑（匯出、彙總、FR15）用 DuckDB 與 dbt，只讀已發佈的 Parquet，不在即時路徑上。試點階段尚未建置。
+- 兩者的契約是 manifest 與 Parquet 分片的格式（§03 版本清單範本）。改動格式視為破壞性變更。日後若把擷取或清洗換成其他引擎，只要產出相同的 manifest，發佈器不需改動。
+- 班表 Excel 先由 Go 解析。真實檔案若需要大量表格清理，可改用 Python 解析器，只負責產出原始 JSONL。
+- 重新評估的條件，任一成立即檢討是否加入 Python 擷取或轉換層：來源超過三個、M0 判定 ERP 可用現成連接器、出現需由分析人員維護的口徑、FR16 立項。
 
 **Temporal 的導入點。** 先保留 WorkflowPort。試點單步過帳可用 PostgreSQL 任務表與租約。若既有 Temporal 服務可用，或跨日審批、補償流程增多，採用 Temporal Go SDK，在獨立的 Go Worker 執行工作流程，與 API 共用同一套領域規則。每個命令僅啟用一種執行器。Workflow ID 固定為 tenant/action_id，外部 I/O 限 Activity，重試仍須業務防重 [10]。
 
 ### Go 核心實作基線
 
-Go 是已確認的後端語言。以下套件及目錄為首版建議，團隊可依相容性測試調整。服務共用一個 Go module，按執行入口分開部署。前端與資料管線各自維護依賴。
+Go 是已確認的後端語言。以下套件及目錄為首版建議，團隊可依相容性測試調整。服務共用一個 Go module，按執行入口分開部署。前端與分析管線各自維護依賴。
 
 | 邊界 | 建議工具 | 實作要求 |
 |---|---|---|
@@ -59,7 +67,7 @@ Go 是已確認的後端語言。以下套件及目錄為首版建議，團隊�
 
 ### 分批切換 Go 服務
 
-1. 先固定既有 HTTP 契約與測資，由 Go 接管內網連接、批次接收及唯讀投影。Python 繼續負責 dlt 擷取和 dbt 資料建置。每個來源只指定一個正式游標擁有者。
+1. 先固定既有 HTTP 契約與測資，由 Go 接管內網連接、批次接收及唯讀投影。擷取游標由 Go 管線擁有（`source_run`）。Python 只用於分析路徑。每個來源只指定一個正式游標擁有者。
 2. 對同一來源版本和編輯水位執行新舊雙讀，比對狀態、數量、權限遮罩與錯誤碼。Go 影子環境不得持有正式 ERP 寫入權。
 3. 在各適用環境完成 T01–T27 並通過 ERP 沙箱整合驗證後，按據點停用舊派送、清點在途鍵、移交防重紀錄及查單責任，再啟用 Go 正式寫入。既有 API 可保留相容路由，所有正式命令由同一執行端處理。
 4. 回退先關閉 Go 新派送，保留未決交易查核。舊版不能辨識新狀態與防重鍵時只恢復唯讀，待對帳完成才評估恢復寫入。
@@ -71,8 +79,8 @@ Go 是已確認的後端語言。以下套件及目錄為首版建議，團隊�
 1. 登錄來源擁有人、租戶、資料分類、允許網域、時區、主鍵、增量游標、刪除事件、頻率、速率限制、密鑰引用與樣本。擷取帳號唯讀，另設最小寫回帳號。內網採主動向外連線的受控代理。
 2. 對 ERP 固定本次上界 H，讀取上次已發佈水位 W 至 H。優先使用變更序號。僅有時間戳時採重疊窗口及 (updated_at, source_id) 分頁，同鍵同秒多次變更另需版本序號或來源快照。無法保證者每日全比對並揭露侷限。
 3. 原文以租戶、來源、批次、分片雜湊隔離保存。JSONL 保留擷取序列，CSV、Excel 保留原檔與編碼、工作表、欄位對照，拒絕巨集及超出解壓限制的檔案。禁止執行公式。PDF 通過掃描才可預覽。
-4. Dagster 依來源分區排程，同一租戶來源單一有效租約。dlt 落地成功只推進擷取檢查點。轉換失敗從已落地批次重跑，不能拿擷取進度當營運發佈水位。
-5. dbt 分 staging、intermediate、backing。將時間轉 UTC 並保留原時區，數量用 decimal、金額按幣別及最小單位，保留原始單位與轉換版本。自然鍵以租戶、公司、來源、類型與外部鍵界定；映射到穩定 UUID。
+4. Go 管線依來源排程，同一租戶來源單一有效租約。落地成功只推進擷取檢查點。轉換失敗從已落地批次重跑，不能拿擷取進度當營運發佈水位。
+5. 清洗在 Go 管線內完成，呼叫 `internal/domain` 的規則；分析路徑的 dbt 模型另分 staging、intermediate、backing。將時間轉 UTC 並保留原時區，數量用 decimal、金額按幣別及最小單位，保留原始單位與轉換版本。自然鍵以租戶、公司、來源、類型與外部鍵界定；映射到穩定 UUID。
 6. 驗證鍵唯一、必要欄位、狀態合法、關聯完整、筆數與對帳合計。主鍵重複且同版內容矛盾、金額失衡、必要欄消失均阻擋該發佈單元。可選備註格式錯誤隔離欄位並告警。來源空表突降要覆核，禁止推導大量刪除。
 7. 先寫不可變 Parquet 分片再驗證大小與 SHA-256，最後寫 manifest。匯入 PostgreSQL staging、計算受影響鍵及差異，成功才以資料庫交易更新指標、水位和事件。R2 未引用檔案延後清理。相同 run 重送不得重複發佈。
 
@@ -273,8 +281,8 @@ create policy tenant_scope on object_current
 | 目錄或模組 | 交付責任 | 最小自動測試 |
 |---|---|---|
 | contracts/ | OpenAPI、事件 schema、錯誤碼、ERP 能力與樣本 | 破壞性變更阻擋、舊客戶端契約 |
-| data/ingest、data/dbt、data/assets | 擷取、模型、排程、品質與 manifest | 同批重播、晚到資料、全量增量等價 |
-| internal/domain、internal/projection | 權威、合併、單位、試算、狀態機 | 屬性測試、時序亂序、版本單調 |
+| data/dbt、data/assets | 分析路徑的 dbt 模型與物化輸出，讀已發佈的 Parquet。試點階段為空 | 與投影同水位的合計比對 |
+| internal/domain、internal/projection | 權威、合併、單位、試算、狀態機；營運路徑的擷取、清洗、manifest、發佈與投影 | 屬性測試、時序亂序、版本單調、同批重播、晚到資料、全量增量等價 |
 | cmd/api、cmd/worker、cmd/connector | Go 服務入口、背景工作與內網代理 | 啟停、期限、租約移交、並行上限 |
 | internal/app、internal/ports、internal/adapters | 應用交易、授權、ERP、工作流程及儲存介面 | 交易注錯、當機、查單、撤權 |
 | db/queries、db/migrations、internal/db | sqlc 查詢、Goose 版本與產生的 Go 程式碼 | 空庫、升級、RLS、交易回滾 |
