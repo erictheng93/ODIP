@@ -1,6 +1,23 @@
 # 即時營運戰情室
 
-批次 1 涵蓋 [S0 A 組](docs/Operations-Phases.md)。目前可跑契約檢查、本機基礎服務、固定時鐘和合成 ERP。產品 API、worker、Nuxt 與真實 ERP 串接留待後續批次。
+批次 1 涵蓋 [S0 A 組](docs/Operations-Phases.md)。批次 2 加入領域規則與假 ERP 的整件數量轉換。產品 API、worker、Nuxt 與真實 ERP 串接留待後續批次。
+
+## 批次 2 領域規則
+
+使用 Go 1.24.5，在儲存庫根目錄執行即可，不需啟動服務。
+
+```sh
+go test -v -count=1 -cover ./internal/domain ./internal/ports
+```
+
+| 稽核項目 | 重跑時查看的測試 | 驗收對照 |
+|---|---|---|
+| S1-1、S1-4 | TestCompletionSimulation、TestQuantityExact、TestERPQuantityBoundary | T08、T17、T22 的換算與庫存計算 |
+| S1-2 | TestMergeField、TestPlatformProjectionAndEvidence、TestVersionAndClear | T09 的欄位與版本判定 |
+| S1-3 | TestCommandNeverRegresses、TestCommandBlockingAndLookup | T20、T23 的狀態轉移 |
+| S1-8 計算 | TestDeadlineSnapshot、TestShortageAndBusinessDay、TestTimeThresholds | T13、T15 的計數與時間門檻 |
+
+試算每次傳入一個倉料批的快照與全部耗料行。數量依資料表採用 `numeric(18,6)`，無法精確寫入時回報錯誤。假 ERP 只接受整件。計算指標時，呼叫端須提供已授權、同版本的資料、穩定唯一鍵與據點當地時間。`Matches.Count()` 的第二個回傳值為假時，總數未知。以上測試只涵蓋領域計算，完整驗收仍須整合投影、授權與畫面。
 
 ## 首次準備
 

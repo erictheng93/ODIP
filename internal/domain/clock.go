@@ -32,10 +32,14 @@ func (c *Fixed) Advance(d time.Duration) {
 
 // Deadline classifies an open order at read time, even without new ERP data.
 func Deadline(c Clock, due time.Time) string {
+	return DeadlineAt(c.Now(), due)
+}
+
+func DeadlineAt(now, due time.Time) string {
 	if due.IsZero() {
 		return "missing"
 	}
-	remaining := due.Sub(c.Now())
+	remaining := due.Sub(now)
 	switch {
 	case remaining < 0:
 		return "overdue"
