@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現況
 
-「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1 於 2026-12-15 複稽通過（commit `2bd465b`，分支 `fix/s0-reset-readiness`，尚未合併 `main`）。
+「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過；批次 2 在分支 `feat/batch-2-domain`（commit `41105e8`）。下一批是批次 3（管線與投影）。
 
 ## 指令
 
