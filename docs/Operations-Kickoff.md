@@ -152,9 +152,9 @@ WP0、WP1、WP2 同時開始。
 
 | 檔案 | 已驗證 | 未驗證 |
 |---|---|---|
-| `contracts/openapi.yaml` | YAML 可解析，所有 `$ref` 可解析，`operationId` 不重複 | 未跑 OpenAPI linter，未實際產生 Go 與 TypeScript 程式碼 |
-| `db/migrations/00001_init.sql` | 在 PostgreSQL 16 空庫可升可降；租戶 RLS 與 `ux_open_completion` 行為符合預期 | 未用 Goose 執行；未做效能與索引驗證 |
-| `Operations-Authz.md` 的 OpenFGA 模型 | 無 | 未用 `fga model validate` 驗證語法 |
+| `contracts/openapi.yaml` | 通過 Redocly linter（0 錯誤），可產生並編譯 Go 介面與 TypeScript 型別（批次 1 稽核） | 尚無實作對照 |
+| `db/migrations/00001_init.sql` | 以 Goose 在 PostgreSQL 16 空庫可升、可降、再升；租戶 RLS 與唯一索引行為符合預期（批次 1 稽核） | 未做效能與索引驗證 |
+| `contracts/authz.fga` | 通過 `fga model validate`，18 項授權檢查符合預期（批次 1 稽核） | 待資安簽核 |
 | `Operations-UI.md` | 無 | 未經使用者走查 |
 
 WP2 的第一件事是把上表右欄補驗完，有錯直接修草稿。
