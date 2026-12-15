@@ -1,0 +1,16 @@
+[
+  {"user":"tenant:demo","relation":"tenant","object":"site:demo-A"},
+  {"user":"tenant:demo","relation":"tenant","object":"site:demo-B"},
+  {"user":"tenant:other","relation":"tenant","object":"site:other-A"},
+  {"user":"site:demo-A","relation":"site","object":"work_order:demo-A-W-1001"},
+  {"user":"site:demo-B","relation":"site","object":"work_order:demo-B-W-1001"},
+  {"user":"site:other-A","relation":"site","object":"work_order:other-A-W-1001"},
+  {"user":"user:T7","relation":"technician","object":"site:demo-A"},
+  {"user":"user:T7","relation":"assigned_technician","object":"work_order:demo-A-W-1001"},
+  {"user":"user:M1","relation":"supervisor","object":"site:demo-A"},
+  {"user":"user:M2","relation":"supervisor","object":"site:demo-A"},
+  {"user":"user:MB","relation":"supervisor","object":"site:demo-B"},
+  {"user":"user:auditor","relation":"auditor","object":"tenant:demo"},
+  {"user":"user:wall","relation":"wallboard","object":"site:demo-A"},
+  {"user":"user:other-M1","relation":"supervisor","object":"site:other-A"}
+]

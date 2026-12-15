@@ -1,0 +1,1661 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>即時營運戰情室｜產品、工程與驗收</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.85 system-ui,'Microsoft JhengHei',sans-serif;color:#20374b;background:#f4f7f8}nav{position:fixed;inset:0 auto 0 0;width:270px;overflow:auto;background:#102c40;padding:24px 18px}a{color:#00736d;text-decoration:none}nav a{display:block;font-size:13px;color:#dce9ee;padding:5px 6px}nav .h1{color:#79e0cb;font-weight:700;font-size:16px;margin-top:16px}nav a:hover,nav a:focus{background:#275069}main{margin-left:270px;max-width:1220px;padding:4vw;background:white}header{border-bottom:3px solid #149685;padding-bottom:22px}small{color:#067366;font-weight:bold;letter-spacing:2px}strong{color:#103e55}h1,h2,h3{line-height:1.45;color:#113750;scroll-margin-top:20px}h1{margin-top:55px;font-size:27px}h2{margin-top:40px;font-size:22px;border-top:1px solid #cee0e4;padding-top:18px}h3{font-size:18px;color:#096d68}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.65}th,td{padding:11px;text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #dae6ea}th{background:#164259;color:white}td:first-child{font-weight:600;min-width:78px;color:#135964}tr:nth-child(even){background:#f1f7f7}pre{padding:18px;background:#eff4f7;font:14px/1.6 monospace;overflow:auto}li{margin-bottom:8px}section{scroll-margin-top:18px}section.level1+section{border-top:4px solid #149685;margin-top:64px}details{margin:15px 0}summary{cursor:pointer} @media(max-width:900px){nav{position:static;width:100%;max-height:245px}main{margin:0;padding:18px}table{display:block;overflow:auto}th,td{min-width:116px}h1{font-size:23px}}@media print{nav{display:none}main{margin:0;padding:0;max-width:none}body,table{font-size:10pt}h1,h2,h3{break-after:avoid}tr,pre{break-inside:avoid}section.level1+section{break-before:page}pre{white-space:pre-wrap}th{color:black}}</style><body><nav><a class="h1" href="#p即時營運戰情室產品需求書">產品需求書</a><a class="h2" href="#p01-產品承諾與邊界">01　產品承諾與邊界</a><a class="h2" href="#p02-角色與決策責任">02　角色與決策責任</a><a class="h2" href="#p03-從異常到結案">03　從異常到結案</a><a class="h2" href="#p04-戰情室畫面與互動契約">04　戰情室畫面與互動契約</a><a class="h2" href="#p05-可追蹤功能需求">05　可追蹤功能需求</a><a class="h2" href="#p06-誰決定哪份資料可信">06　誰決定哪份資料可信</a><a class="h2" href="#p07-服務目標與產品成效">07　服務目標與產品成效</a><a class="h2" href="#p08-交付順序與發布決策">08　交付順序與發布決策</a><a class="h1" href="#e即時營運戰情室工程設計與開發指南">工程設計與開發指南</a><a class="h2" href="#e01-架構決策與參考界線">01　架構決策與參考界線</a><a class="h2" href="#e02-既有系統改造清單">02　既有系統改造清單</a><a class="h2" href="#e03-l1-來源清洗與發佈契約">03　L1 來源、清洗與發佈契約</a><a class="h2" href="#e04-l2-物件模型索引與一致性">04　L2 物件模型、索引與一致性</a><a class="h2" href="#e05-l3-命令交易與-erp-對帳">05　L3 命令、交易與 ERP 對帳</a><a class="h2" href="#e06-api-與前端事件契約">06　API 與前端事件契約</a><a class="h2" href="#e07-權限文件與-ai">07　權限、文件與 AI</a><a class="h2" href="#e08-開發部署及維運">08　開發、部署及維運</a><a class="h2" href="#e09-官方參考資料與適用範圍">09　官方參考資料與適用範圍</a><a class="h1" href="#q即時營運戰情室驗收與上線手冊">驗收與上線手冊</a><a class="h2" href="#q01-固定測資與觀察方法">01　固定測資與觀察方法</a><a class="h2" href="#q02-五項核心閉環測試">02　五項核心閉環測試</a><a class="h2" href="#q03-資料與畫面測試">03　資料與畫面測試</a><a class="h2" href="#q04-交易安全與復原測試">04　交易、安全與復原測試</a><a class="h2" href="#q05-後續關卡與簽核">05　後續關卡與簽核</a></nav><main><header><small>營運決策平台　／　評審稿 1.1</small><h1 style="margin:12px 0;font-size:34px">即時營運戰情室</h1>Go 後端核心　·　從工單異常到 ERP 對帳　·　16 項需求　／　30 項驗收案例<br>產品評審先確認欄位權威，工程團隊接著核對來源契約，驗收團隊使用同一組測資重現結果。</header><section id="p即時營運戰情室產品需求書" class="level1">
+<h1>即時營運戰情室｜產品需求書</h1>
+<p><strong>評審稿
+1.1　·　2026-12-15　·　產品、營運、資訊與驗收團隊</strong></p>
+<p><strong>已定案的技術決策</strong>　後端核心引擎採用
+Go，負責營運物件、欄位合併、試算、權限檢查、審批、寫回與對帳。前端沿用
+Nuxt 與 TypeScript，資料工程沿用 Python 與 SQL。既有 Node.js API
+按模組逐步切換，切換期間同一業務操作只能有一個正式寫入端。</p>
+<p>本次請評審三件事。第一，誰有權決定工單、庫存與發票的最終狀態。第二，哪些操作可以在
+ERP
+失聯時繼續。第三，什麼證據足以讓戰情室把一筆作業列為完成。以下以維修工單試點，數字均為建議門檻，尚未在客戶環境量測。</p>
+<section id="p01-產品承諾與邊界" class="level2">
+<h2>01　產品承諾與邊界</h2>
+<p>值班主管打開戰情室，應能回答「哪一張工單可能逾時、卡在哪一項物料、誰能處理、處理後
+ERP
+有沒有承認」。從警示點入工單，可以查到每個值的來源和時間，試算替代方案，送出有權限的操作，追到回讀憑證。換班後，接手者能從同一筆紀錄重建判斷過程。</p>
+<p><strong>營運單一事實來源</strong>是企業核可的當前視圖。每個欄位同時有來源、時間、採用理由及可信狀態。ERP
+保留帳務、庫存過帳及合規紀錄。平台保存跨部門指派、提案、審批和例外處理。無法判定的值明示「待核對」，不得以最新匯入時間直接選定勝方。</p>
+<table>
+<thead>
+<tr class="header">
+<th>能力</th>
+<th>使用者收到的成果</th>
+<th>首版界線</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>L1 資料整合</td>
+<td>可重播的來源紀錄、品質檢查和乾淨版本</td>
+<td>一套 ERP、一份技師班表、一種附件</td>
+</tr>
+<tr class="even">
+<td>L2 營運物件</td>
+<td>工單、技師、料件、倉庫和憑證的關聯與當前值</td>
+<td>固定物件類型、兩跳查詢、可解釋的規則試算</td>
+</tr>
+<tr class="odd">
+<td>L3 授權執行</td>
+<td>提案、覆核、ERP 過帳、回讀及例外佇列</td>
+<td>一種正式交易「完成工單」、一種內部動作「指派處理人」</td>
+</tr>
+</tbody>
+</table>
+<p>試點採單企業、多據點、繁體中文、桌面操作及唯讀大螢幕。初期不開放任意程式碼、通用低代碼設計器、無人核准的
+AI 寫回、通用 3D
+建模、直接開立法定發票或取代總帳。數位分身先提供有時間與關係的營運狀態，三維圖像另案評估。</p>
+</section>
+<section id="p02-角色與決策責任" class="level2">
+<h2>02　角色與決策責任</h2>
+<table>
+<thead>
+<tr class="header">
+<th>角色</th>
+<th>例行任務</th>
+<th>權限邊界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>值班主管</td>
+<td>查逾期、改派、審核完工、處理例外</td>
+<td>限管轄據點，不能核准自己提出的完工</td>
+</tr>
+<tr class="even">
+<td>現場技師</td>
+<td>查看分派、填耗料、附完工證據、送審</td>
+<td>限本人獲派案件，不能修改帳面量及成本</td>
+</tr>
+<tr class="odd">
+<td>倉管</td>
+<td>查批號、缺料、預留和異動單</td>
+<td>可回報盤差，調帳須回到 ERP 授權流程</td>
+</tr>
+<tr class="even">
+<td>財會</td>
+<td>核對過帳、發票草稿及差異</td>
+<td>不得透過戰情室改應收、作廢或補開</td>
+</tr>
+<tr class="odd">
+<td>資料管理員</td>
+<td>維護來源對照、隔離列和欄位規則</td>
+<td>改規則須第二人覆核、先看影響清單</td>
+</tr>
+<tr class="even">
+<td>平台維運／稽核</td>
+<td>監控延遲、重建版本／查閱證據</td>
+<td>維運預設僅見技術資訊，稽核唯讀並遮罩</td>
+</tr>
+<tr class="odd">
+<td>AI 助理</td>
+<td>後續提供摘要、引用、試算與建議</td>
+<td>受委託者權限限制，不能自行核准、持有 ERP 密鑰或執行過帳</td>
+</tr>
+</tbody>
+</table>
+<p>業務主管負責欄位權威與例外裁定。ERP
+負責人提供測試環境、交易規格及對帳憑證。產品負責人核定指標。資安負責人簽核角色矩陣和匯出政策。值班工程師負責停寫與復原，交易恢復須營運共同確認。</p>
+</section>
+<section id="p03-從異常到結案" class="level2">
+<h2>03　從異常到結案</h2>
+<p>以下為可直接走查的合成測資。台中 A 倉工單 W-1001 的期限為
+10:30，09:50 仍在施工，技師 T7，耗料 P1
+兩件，帳面十件，其他單已預留三件。所有時間以台北當地時間展示。</p>
+<ol type="1">
+<li>09:50 主管看到「40 分鐘內到期」。點入後顯示 ERP 版本
+41、班表批次、物料可承諾量
+7，以及最新同步成功時間。主管指派追蹤人，其他在線使用者收到更新。</li>
+<li>技師試算完工後帳面量 8、可承諾量
+5。若改用一包十件，系統依包裝換算發現短缺 3
+件，阻止送出並列出缺料原因。試算不鎖庫存。</li>
+<li>技師提交兩件方案，附證據。介面顯示「待覆核」，正式狀態仍為施工中。另一名主管核對倉別、實耗、版本、證據後核准。平台原子建立預留、待釋放技師標記與待建立發票草稿意圖。</li>
+<li>ERP 接受後回傳交易
+TX-9。此時顯示「已受理，待對帳」。回讀確認工單已完成、庫存異動
+−2、技師已釋放及一張關聯草稿，才解除預留並計入完成。既有追蹤人仍保留。</li>
+<li>若送出後斷線，畫面顯示「結果待查，請勿重送」。值班人員按原操作編號查單。換班時可依同一編號定位請求、審批、回條和後續調查。</li>
+</ol>
+<p><strong>判斷基準。</strong> 試點假設 ERP
+支援上述四項結果，或提供能核對它們的業務單據。若技師由平台管理，須先改簽權威表及驗收案例，將其釋放移至本地確認交易。未取得
+ERP 能力證據前，僅啟用唯讀、指派與模擬。</p>
+</section>
+<section id="p04-戰情室畫面與互動契約" class="level2">
+<h2>04　戰情室畫面與互動契約</h2>
+<table>
+<thead>
+<tr class="header">
+<th>頁面</th>
+<th>首屏資訊與操作</th>
+<th>邊界狀況</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>總覽</td>
+<td>據點、班別、資料時間、逾期、缺料、寫回待查、資料過期；點數字鑽取</td>
+<td>同一組篩選和快照帶入明細。無權據點不顯示名稱或數量</td>
+</tr>
+<tr class="even">
+<td>異常佇列</td>
+<td>嚴重度、剩餘時間、負責人、原因、最後變化；認領、轉派、註記</td>
+<td>已認領仍列入風險。暫停提醒須填原因和期限，重新惡化即恢復</td>
+</tr>
+<tr class="odd">
+<td>物件詳情</td>
+<td>左側正式值及待生效差異，中間關聯與耗料，右側操作及時間軸</td>
+<td>點選欄位可見原值、來源版本、套用規則及衝突。隱藏受限附件和金額</td>
+</tr>
+<tr class="even">
+<td>試算與覆核</td>
+<td>並列現況、候選方案、影響對象、缺料和前提；提交或退回</td>
+<td>資料變動後停用舊核准，顯示差異並重算。禁止默默採用新數量</td>
+</tr>
+<tr class="odd">
+<td>對帳中心</td>
+<td>依操作編號查 ERP 單號、預留、重試歷程、差額、負責人</td>
+<td>只提供查單、附證及升級。人工結案須雙人覆核、保留原異常</td>
+</tr>
+<tr class="even">
+<td>資料健康</td>
+<td>來源心跳、成功水位、建置版本、隔離量、受影響物件</td>
+<td>能查看上次成功版。重跑需權限並先列影響，不會觸發歷史交易</td>
+</tr>
+</tbody>
+</table>
+<p>大螢幕預設遮罩客戶與技師個資，不提供核准功能。桌面介面支援鍵盤、明確焦點及文字狀態。串流中斷先顯示最後更新時間並切換輪詢，更新清單時保留捲動和選取位置。無資料、資料過期、載入失敗、無權存取必須有不同文案。數值未知顯示「未知」，不可補零。</p>
+<section id="p指標字典" class="level3">
+<h3>指標字典</h3>
+<p>工單計數按授權範圍內的工單唯一鍵去重。純 ERP
+歷史完工以已核對的來源紀錄確認。平台發起的完工須完成四項對帳，部分成功仍列未結並展示
+ERP
+原值。首頁各卡可能重疊，禁止相加作為總工單量。快照須包含計算時刻與各來源水位，時間跨門檻也要刷新。</p>
+<table>
+<thead>
+<tr class="header">
+<th>指標</th>
+<th>口徑</th>
+<th>觸發及解除</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>逾期未結</td>
+<td>截止時間早於現在且尚未確認完成且未正式取消</td>
+<td>到期後觸發。確認完成、正式取消或有效改期解除</td>
+</tr>
+<tr class="even">
+<td>即將到期</td>
+<td>0 至 60 分鐘內到期的未結單，含兩端</td>
+<td>逾時轉為逾期。缺期限另列資料異常</td>
+</tr>
+<tr class="odd">
+<td>缺料</td>
+<td>任一需求量大於該倉、料、批可用量</td>
+<td>可用量＝可用帳面量減其他有效預留。負數保留，缺值列未知</td>
+</tr>
+<tr class="even">
+<td>寫回待查</td>
+<td>結果未知、部分成功或已受理逾 5 分鐘未對平的操作數</td>
+<td>同操作只計一次。取得對帳結果或經核准處置後解除</td>
+</tr>
+<tr class="odd">
+<td>資料過期</td>
+<td>距最後成功覆蓋的來源時間超過約定值的來源數</td>
+<td>ERP 提議 180 秒、每日班表 26 小時。空批成功也須更新覆蓋時間</td>
+</tr>
+<tr class="even">
+<td>今日完成</td>
+<td>當地當日正式完工且已確認的工單數</td>
+<td>晚到憑證按業務發生時間補正。撤銷保留修訂紀錄</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="p05-可追蹤功能需求" class="level2">
+<h2>05　可追蹤功能需求</h2>
+<p>P0 為試點必備。P1 在試點穩定後導入。P2
+依效益與容量另立項。驗收編號對應驗收手冊。</p>
+<table>
+<thead>
+<tr class="header">
+<th>需求</th>
+<th>層級</th>
+<th>可驗收行為</th>
+<th>驗收</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>FR01 來源接入</td>
+<td>P0</td>
+<td>ERP 唯讀拉取、班表 Excel 欄位預覽與排程。失敗可續跑，保留來源鍵</td>
+<td>T06、T07</td>
+</tr>
+<tr class="even">
+<td>FR02 品質與身分</td>
+<td>P0</td>
+<td>單位、時區、代碼正規化。歧義隔離，人工對照可追溯、可撤回</td>
+<td>T08、T09</td>
+</tr>
+<tr class="odd">
+<td>FR03 資料版本</td>
+<td>P0</td>
+<td>完整及增量兩路、版本差異、血緣、重播、失敗保留前版</td>
+<td>T05、T06、T10</td>
+</tr>
+<tr class="even">
+<td>FR04 物件與關係</td>
+<td>P0</td>
+<td>工單可追到倉、料、技師、證據及草稿。每個值可查來源</td>
+<td>T01、T11</td>
+</tr>
+<tr class="odd">
+<td>FR05 編輯與衝突</td>
+<td>P0</td>
+<td>欄位權威分離、同欄衝突佇列、版本檢查、命令回音辨別</td>
+<td>T01、T02、T04、T12</td>
+</tr>
+<tr class="even">
+<td>FR06 即時看板</td>
+<td>P0</td>
+<td>指標鑽取、即時推送、斷線續傳、資料時效與降級</td>
+<td>T13、T14、T15</td>
+</tr>
+<tr class="odd">
+<td>FR07 異常協作</td>
+<td>P0</td>
+<td>指派、認領、轉派、到期升級及處理紀錄，跨班可追</td>
+<td>T16</td>
+</tr>
+<tr class="even">
+<td>FR08 模擬</td>
+<td>P0</td>
+<td>可用量與耗料情境試算、失效時間及版本，不產生正式副作用</td>
+<td>T17</td>
+</tr>
+<tr class="odd">
+<td>FR09 受控動作</td>
+<td>P0</td>
+<td>送審、拒絕、雙人原則、重驗、四物件本地一致性</td>
+<td>T03、T18、T19</td>
+</tr>
+<tr class="even">
+<td>FR10 寫回與對帳</td>
+<td>P0</td>
+<td>查單、防重、回讀、部分成功處理、停寫與復原</td>
+<td>T03、T04、T20–T23</td>
+</tr>
+<tr class="odd">
+<td>FR11 資料保護</td>
+<td>P0</td>
+<td>據點權限、欄位遮罩、附件存取、稽核、撤權後停止傳送</td>
+<td>T24、T25</td>
+</tr>
+<tr class="even">
+<td>FR12 營運接管</td>
+<td>P0</td>
+<td>服務監控、壓測、復原演練、版本回退、維運交接</td>
+<td>T10、T26、T27</td>
+</tr>
+<tr class="odd">
+<td>FR13 文件證據</td>
+<td>P0</td>
+<td>PDF 原檔雜湊、版本、工單連結、掃描狀態、授權下載</td>
+<td>T11、T25</td>
+</tr>
+<tr class="even">
+<td>FR14 文件理解與 AI</td>
+<td>P1</td>
+<td>文字抽取、頁碼引用、權限過濾、無證據時拒答、人工轉草稿</td>
+<td>T28</td>
+</tr>
+<tr class="odd">
+<td>FR15 分析輸出</td>
+<td>P1</td>
+<td>匯出有時間點及權限範圍的營運快照，隔離試算與待核准值</td>
+<td>T29</td>
+</tr>
+<tr class="even">
+<td>FR16 擴充</td>
+<td>P2</td>
+<td>第二套 ERP、CDC、跨倉調撥試算、分散式運算</td>
+<td>T30</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="p06-誰決定哪份資料可信" class="level2">
+<h2>06　誰決定哪份資料可信</h2>
+<table>
+<thead>
+<tr class="header">
+<th>欄位</th>
+<th>權威與範圍</th>
+<th>衝突時使用者看見的結果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>正式工單狀態</td>
+<td>ERP 業務版本</td>
+<td>待完工與 ERP 取消並存，停送並交主管核對</td>
+</tr>
+<tr class="even">
+<td>追蹤人、例外註記</td>
+<td>平台核准的編輯紀錄</td>
+<td>來源同名欄另存參考，不能清除本地指派</td>
+</tr>
+<tr class="odd">
+<td>帳面庫存、過帳與發票</td>
+<td>ERP 單據及明細</td>
+<td>盤差獨立建案，禁止覆蓋帳面數字</td>
+</tr>
+<tr class="even">
+<td>排班與技師占用</td>
+<td>班表決定出勤，ERP 決定作業占用</td>
+<td>班表休假且仍占用時標示異常，禁止新派工</td>
+</tr>
+<tr class="odd">
+<td>可承諾量與風險</td>
+<td>已核可公式和輸入版本</td>
+<td>顯示公式、各輸入與時間。任一要件欠缺時限制決策</td>
+</tr>
+<tr class="even">
+<td>附件抽取結果</td>
+<td>文件原文為證據，抽取值是候選</td>
+<td>顯示頁碼和審閱人，跨版本不得沿用舊核准</td>
+</tr>
+</tbody>
+</table>
+<p>若多套 ERP
+同時提供同一鍵，由資料管理員先確立公司、據點、有效期間及優先來源。無法確認時保留候選，受影響的正式操作暫停。不得用姓名近似、檔案較新或
+AI 信心值自行合併。</p>
+</section>
+<section id="p07-服務目標與產品成效" class="level2">
+<h2>07　服務目標與產品成效</h2>
+<table>
+<thead>
+<tr class="header">
+<th>指標</th>
+<th>建議試點門檻</th>
+<th>驗證方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>查詢與操作</td>
+<td>詳情 p95 ≤ 200 ms、總覽 ≤ 800 ms、本地命令受理 ≤ 350 ms</td>
+<td>API 入口到回應，含授權和資料庫。ERP 完成另計</td>
+</tr>
+<tr class="even">
+<td>畫面更新</td>
+<td>本地提交至第二個在線瀏覽器呈現 p95 ≤ 2 秒</td>
+<td>追蹤同一事件，記錄瀏覽器完成渲染時間</td>
+</tr>
+<tr class="odd">
+<td>來源新鮮度</td>
+<td>ERP 變更至可見 p95 ≤ 120 秒，試點每 60 秒拉取</td>
+<td>注入有時間標記的變更。日批班表單獨衡量</td>
+</tr>
+<tr class="even">
+<td>正確性</td>
+<td>重複扣帳、越權、靜默覆蓋、錯列完成均為 0</td>
+<td>全部試點操作逐筆對帳，任何一件即停寫調查</td>
+</tr>
+<tr class="odd">
+<td>復原</td>
+<td>建議 RPO ≤ 5 分鐘，RTO ≤ 60 分鐘</td>
+<td>隔離環境還原，驗證待查操作，計時至安全恢復服務</td>
+</tr>
+<tr class="even">
+<td>營運成效</td>
+<td>例外認領中位時間縮短 30%，人工查單比例降低 25%</td>
+<td>試點前後各四週，同據點同班別，至少各 100 件，報樣本量和未結件</td>
+</tr>
+</tbody>
+</table>
+<p>認領時間從第一次觸發到首次有效認領，未認領案件另報件數與最長等待。人工查單比例為需人工至
+ERP
+查詢的操作數除以全部送出操作數。樣本不足就延長觀察，不將提案目標寫成已達成效益。</p>
+</section>
+<section id="p08-交付順序與發布決策" class="level2">
+<h2>08　交付順序與發布決策</h2>
+<table>
+<thead>
+<tr class="header">
+<th>階段</th>
+<th>交付成果</th>
+<th>通過條件</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M0 來源契約</td>
+<td>真實去識別樣本、權威表、操作語意、權限矩陣</td>
+<td>ERP 負責人證明條件寫入、防重、依鍵查單及回讀能力</td>
+</tr>
+<tr class="even">
+<td>M1 唯讀影子版</td>
+<td>一條真實管線、戰情室、資料健康、逐筆比對</td>
+<td>連續七天對帳，Go
+投影與來源逐筆核對，關鍵差異均有裁定，無隱性遺失</td>
+</tr>
+<tr class="odd">
+<td>M2 演練版</td>
+<td>指派、試算、覆核、模擬 ERP 及故障注入</td>
+<td>T01–T27 在適用環境通過，Go 執行器在真實 ERP 沙箱完成整合驗證</td>
+</tr>
+<tr class="even">
+<td>M3 限定寫回</td>
+<td>單據點、單班、限額及當班人員名單</td>
+<td>先逐筆覆核 20 筆，連續七天無重大錯誤且未解差異為零才擴大</td>
+</tr>
+<tr class="odd">
+<td>M4 擴充</td>
+<td>文件理解、AI、分析物化、多來源</td>
+<td>各自驗收後分開啟用，AI 不取得交易執行權</td>
+</tr>
+</tbody>
+</table>
+<p><strong>上線前待簽事項。</strong>
+來源產品與版本、工單狀態機、庫存單位及批號、發票草稿時點、來源刪除語意、可接受延遲、稽核保存期限、資料放置區域與實際流量。未簽妥的功能保持關閉。產品評審採本文件，實作依工程設計，測試依驗收手冊。需求改動時三份文件同版更新。</p>
+</section>
+</section>
+<section id="e即時營運戰情室工程設計與開發指南" class="level1">
+<h1>即時營運戰情室｜工程設計與開發指南</h1>
+<p><strong>設計基線
+1.1　·　2026-12-15　·　資料、後端、前端、資安及維運</strong></p>
+<p>本文件定義試點預期行為。路徑與 SQL
+為目標設計或片段，現況判讀來自需求方提供的程式碼摘要，未取得指定儲存庫與
+commit
+進行複核。文末列出官方參考資料。本案的表名、交易協議、效能預算及部署選擇均為自行設計。</p>
+<section id="e01-架構決策與參考界線" class="level2">
+<h2>01　架構決策與參考界線</h2>
+<table>
+<thead>
+<tr class="header">
+<th>問題</th>
+<th>官方資料可支持的範圍</th>
+<th>本案決策</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>資料建置</td>
+<td>Foundry 提供快照、增量運算及不同轉換方式 [1][2]</td>
+<td>單機先驗證成本。日批小表全量，高頻工單增量。Spark 依量測再引入</td>
+</tr>
+<tr class="even">
+<td>OSv2</td>
+<td>Funnel 批次流程含 Changelog、Merge changes、Indexing、Hydration
+[3]</td>
+<td>分離來源、編輯及查詢投影。提交時更新受影響投影，背景重建可重播</td>
+</tr>
+<tr class="odd">
+<td>合併</td>
+<td>OSv2 有物件類型層級的編輯策略，包括依資料來源時間判斷 [4]</td>
+<td>本案增加欄位權威和三方比較。一般查詢讀已算好的投影，稽核才重播</td>
+</tr>
+<tr class="even">
+<td>物化</td>
+<td>可將來源與編輯合成的最新物件狀態輸出為資料集 [5]</td>
+<td>固定版本匯出供分析，禁止自動回灌同一來源</td>
+</tr>
+<tr class="odd">
+<td>外部執行</td>
+<td>一般 Webhook 與 Writeback Webhook 執行順序和錯誤行為不同 [6]</td>
+<td>採非同步命令、查單與對帳契約。通知不得承擔正式交易</td>
+</tr>
+</tbody>
+</table>
+<section id="e服務分工與流向" class="level3">
+<h3>服務分工與流向</h3>
+<table>
+<thead>
+<tr class="header">
+<th>路徑</th>
+<th>輸入、處理與輸出</th>
+<th>失敗時的隔離邊界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>資料路徑</td>
+<td>ERP／Excel／文件 → dlt 或受控解析器 → 原始檔 → DuckDB、dbt → Parquet
+與 manifest → PostgreSQL 暫存及發佈</td>
+<td>錯誤批次停在隔離區，沿用最後成功版並註記時效</td>
+</tr>
+<tr class="even">
+<td>互動路徑</td>
+<td>Nuxt → Go API → OpenFGA 與業務政策 → PostgreSQL 當前物件、關聯與指標
+→ SSE 更新</td>
+<td>使用者與批次工作不共用 DuckDB，畫面不等待建置</td>
+</tr>
+<tr class="odd">
+<td>執行路徑</td>
+<td>核准交易 → outbox → 執行器 → ERP 業務 API → 查單與來源同步 →
+對帳交易 → 畫面</td>
+<td>外部呼叫不占用資料庫交易，結果不明時保留追蹤</td>
+</tr>
+<tr class="even">
+<td>分析路徑</td>
+<td>固定水位投影 → 遮罩與物化 → R2 Parquet → DuckDB 或 ClickHouse</td>
+<td>報表讀取獨立資源。匯出不得生成新操作</td>
+</tr>
+</tbody>
+</table>
+<p><strong>部署選擇。</strong> 後端核心引擎已定案採用
+Go。首版建議使用模組化單體架構，Go API 與獨立工作程序共用一個 PostgreSQL
+交易域。Dagster 管理資料資產、排程、重跑及相依性。dlt 管擷取，dbt 管 SQL
+模型，DuckDB 每次建置獨立檔案或單一寫入者 [7–9]。R2
+存檔案及清單，不提供物件圖查詢。Nuxt 使用同源 API。Prometheus
+收指標、Alertmanager 路由告警、Grafana 看工程健康。</p>
+<p><strong>Temporal 的導入點。</strong> 先保留
+WorkflowPort。試點單步過帳可用 PostgreSQL 任務表與租約。若既有 Temporal
+服務可用，或跨日審批、補償流程增多，採用 Temporal Go SDK，在獨立的 Go
+Worker 執行工作流程，與 API
+共用同一套領域規則。每個命令僅啟用一種執行器。Workflow ID 固定為
+tenant/action_id，外部 I/O 限 Activity，重試仍須業務防重 [10]。</p>
+</section>
+<section id="ego-核心實作基線" class="level3">
+<h3>Go 核心實作基線</h3>
+<p>Go
+是已確認的後端語言。以下套件及目錄為首版建議，團隊可依相容性測試調整。服務共用一個
+Go module，按執行入口分開部署。前端與資料管線各自維護依賴。</p>
+<table>
+<thead>
+<tr class="header">
+<th>邊界</th>
+<th>建議工具</th>
+<th>實作要求</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>API 與 SSE</td>
+<td>net/http、chi、OpenAPI</td>
+<td>由同一份契約產生 Go 介面與 TypeScript
+型別，入口驗證請求。慢速訂閱者使用有界佇列，溢位時要求重新取得快照</td>
+</tr>
+<tr class="even">
+<td>資料存取</td>
+<td>pgx、pgxpool、sqlc、Goose</td>
+<td>SQL 及 migration
+入版控。交易由應用服務建立，交易中的查詢一律綁定同一個
+tx，包含租戶上下文、稽核和 outbox</td>
+</tr>
+<tr class="odd">
+<td>領域規則</td>
+<td>Go 純函式與明確型別</td>
+<td>合併、試算、狀態轉移傳入固定時間和版本，不直接操作網路。數量用定點或十進位型別，禁止用
+float64 計帳</td>
+</tr>
+<tr class="even">
+<td>授權</td>
+<td>OIDC、OpenFGA Go SDK</td>
+<td>取得身分、檢查物件關係後再套用領域政策。核准與派送分別檢查，拒絕原因寫稽核</td>
+</tr>
+<tr class="odd">
+<td>非同步工作</td>
+<td>Go Worker、可選 Temporal Go SDK</td>
+<td>每來源限制並行與速率。先將命令持久化，再由背景程序領取。禁止僅靠
+HTTP handler 啟動 goroutine 承擔正式交易</td>
+</tr>
+<tr class="even">
+<td>監控</td>
+<td>slog、OpenTelemetry、Prometheus</td>
+<td>以 trace_id 串接 API、任務、ERP
+查單與對帳。遮罩個資並限制指標維度</td>
+</tr>
+</tbody>
+</table>
+<p><strong>取消、逾時與關機。</strong> 查詢沿用請求的 context
+並設期限。命令提交後由 Worker
+以獨立期限執行，瀏覽器斷線不得取消已受理操作。關機先停止領取，再等候在途工作；超過期限仍未取得確定回覆的派送，重啟後按原鍵查單。API
+與 Worker 分配獨立連線池預算，總上限須保留維運及資料匯入容量。</p>
+</section>
+</section>
+<section id="e02-既有系統改造清單" class="level2">
+<h2>02　既有系統改造清單</h2>
+<p>先標記實際
+commit，逐條做行為測試。若主線已修復，保留測試並調整工作量。既有 API
+的相容性以錄製的去識別請求、回應和錯誤碼為準。</p>
+<table>
+<thead>
+<tr class="header">
+<th>需求方提供的位置</th>
+<th>待驗證現象</th>
+<th>改造與切換證據</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>packages/pipeline/src/executor.ts 約 288 行</td>
+<td>記憶體陣列及動態 JS 運算</td>
+<td>停用未受信任的 CUSTOM、DERIVE；白名單算子轉受控
+SQL。舊範例重跑比對</td>
+</tr>
+<tr class="even">
+<td>services/svc-datasets/src/routes/v2/pipelines.ts 約 533、574–620
+行</td>
+<td>從物件讀取、只在 HTTP 回傳</td>
+<td>建置 API 回 run_id；正式上游限版本資料集。新程序可讀 outputDataset
+及前版</td>
+</tr>
+<tr class="odd">
+<td>同服務 connectivity.ts 約 45–49 行及 schedule</td>
+<td>只有設定、無執行器</td>
+<td>建立來源探測、一次手動、兩次定時及一次中斷續跑證據</td>
+</tr>
+<tr class="even">
+<td>scripts/sync-kelava-incremental.sh</td>
+<td>逐筆 upsert，缺倉儲版本</td>
+<td>影子匯入及差異報表。切換前凍結舊寫入帳號，留唯讀查核</td>
+</tr>
+<tr class="odd">
+<td>services/svc-objects/src/store/object-store.ts 約 396–410 行</td>
+<td>淺層合併混淆編輯來源</td>
+<td>匯出舊值比對 ERP。無法歸因標 legacy_unknown，人工確認後再建
+edit</td>
+</tr>
+<tr class="even">
+<td>services/svc-actions/src/objects-client.ts 約 105 行及
+complete-service-job.ts 約 42–98 行</td>
+<td>四次 PUT 部分成功、缺回寫與通知</td>
+<td>改為單一命令，移除直接改正式欄位的入口。逐步注入故障驗證 outbox
+與查單</td>
+</tr>
+</tbody>
+</table>
+<p>不要求一次重寫
+Node.js。先在舊路由後新增介面，針對讀取做新舊雙讀比對。正式交易只允許一條寫入路徑。舊客戶端若把
+2xx 視為已完成，須先升級或禁止呼叫非同步動作，不能把 202
+偽裝成完工。</p>
+<section id="e分批切換-go-服務" class="level3">
+<h3>分批切換 Go 服務</h3>
+<ol type="1">
+<li>先固定既有 HTTP 契約與測資，由 Go
+接管內網連接、批次接收及唯讀投影。Python 繼續負責 dlt 擷取和 dbt
+資料建置。每個來源只指定一個正式游標擁有者。</li>
+<li>對同一來源版本和編輯水位執行新舊雙讀，比對狀態、數量、權限遮罩與錯誤碼。Go
+影子環境不得持有正式 ERP 寫入權。</li>
+<li>在各適用環境完成 T01–T27 並通過 ERP
+沙箱整合驗證後，按據點停用舊派送、清點在途鍵、移交防重紀錄及查單責任，再啟用
+Go 正式寫入。既有 API
+可保留相容路由，所有正式命令由同一執行端處理。</li>
+<li>回退先關閉 Go
+新派送，保留未決交易查核。舊版不能辨識新狀態與防重鍵時只恢復唯讀，待對帳完成才評估恢復寫入。</li>
+</ol>
+</section>
+</section>
+<section id="e03-l1-來源清洗與發佈契約" class="level2">
+<h2>03　L1 來源、清洗與發佈契約</h2>
+<section id="e接入順序" class="level3">
+<h3>接入順序</h3>
+<ol type="1">
+<li>登錄來源擁有人、租戶、資料分類、允許網域、時區、主鍵、增量游標、刪除事件、頻率、速率限制、密鑰引用與樣本。擷取帳號唯讀，另設最小寫回帳號。內網採主動向外連線的受控代理。</li>
+<li>對 ERP 固定本次上界 H，讀取上次已發佈水位 W 至
+H。優先使用變更序號。僅有時間戳時採重疊窗口及 (updated_at, source_id)
+分頁，同鍵同秒多次變更另需版本序號或來源快照。無法保證者每日全比對並揭露侷限。</li>
+<li>原文以租戶、來源、批次、分片雜湊隔離保存。JSONL
+保留擷取序列，CSV、Excel
+保留原檔與編碼、工作表、欄位對照，拒絕巨集及超出解壓限制的檔案。禁止執行公式。PDF
+通過掃描才可預覽。</li>
+<li>Dagster 依來源分區排程，同一租戶來源單一有效租約。dlt
+落地成功只推進擷取檢查點。轉換失敗從已落地批次重跑，不能拿擷取進度當營運發佈水位。</li>
+<li>dbt 分 staging、intermediate、backing。將時間轉 UTC
+並保留原時區，數量用
+decimal、金額按幣別及最小單位，保留原始單位與轉換版本。自然鍵以租戶、公司、來源、類型與外部鍵界定；映射到穩定
+UUID。</li>
+<li>驗證鍵唯一、必要欄位、狀態合法、關聯完整、筆數與對帳合計。主鍵重複且同版內容矛盾、金額失衡、必要欄消失均阻擋該發佈單元。可選備註格式錯誤隔離欄位並告警。來源空表突降要覆核，禁止推導大量刪除。</li>
+<li>先寫不可變 Parquet 分片再驗證大小與 SHA-256，最後寫 manifest。匯入
+PostgreSQL
+staging、計算受影響鍵及差異，成功才以資料庫交易更新指標、水位和事件。R2
+未引用檔案延後清理。相同 run 重送不得重複發佈。</li>
+</ol>
+</section>
+<section id="e版本清單範本" class="level3">
+<h3>版本清單範本</h3>
+<p>下列為縮短的合成範例。正式版每檔須有完整雜湊、位元組數、欄位結構版本及上游清單。增量版本須能沿
+parent 找到完整基線，定期壓實並比對全量結果。</p>
+<pre class="json"><code>{
+  &quot;tenant&quot;: &quot;demo&quot;, &quot;dataset&quot;: &quot;work_orders&quot;, &quot;version&quot;: &quot;v42&quot;,
+  &quot;parent&quot;: &quot;v41&quot;, &quot;mode&quot;: &quot;delta&quot;, &quot;run_id&quot;: &quot;r42&quot;,
+  &quot;cursor&quot;: {&quot;after&quot;: 410, &quot;through&quot;: 428},
+  &quot;schema&quot;: 3, &quot;mapping&quot;: 7, &quot;model_commit&quot;: &quot;example-commit&quot;,
+  &quot;inputs&quot;: [&quot;raw/erp/r42/part-0.jsonl&quot;],
+  &quot;parts&quot;: [{&quot;key&quot;: &quot;backing/work_orders/v42/p0.parquet&quot;,
+             &quot;rows&quot;: 17, &quot;bytes&quot;: 8920, &quot;sha256&quot;: &quot;example-only&quot;}],
+  &quot;counts&quot;: {&quot;received&quot;: 18, &quot;duplicates&quot;: 1, &quot;quarantined&quot;: 0},
+  &quot;covered_at&quot;: &quot;2026-12-15T01:50:00Z&quot;
+}</code></pre>
+<p><strong>異動與重建。</strong>
+以來源版本及規範化雜湊判斷新增、變更、刪除和未變。部分更新須區分
+absent、null、clear。刪除只接受 tombstone
+或經驗證完整快照的差集。含未決操作的物件保留墓碑並凍結動作。主檔換算率改動時，沿反向相依重算受影響訂單與彙總。舊版回放不觸發命令。</p>
+</section>
+<section id="e第二條示範管線每日商品淨銷售" class="level3">
+<h3>第二條示範管線：每日商品淨銷售</h3>
+<p>電商訂單 API 經 dlt 分頁落地，DuckDB 載入清洗後的交易明細。dbt 先按
+(tenant_id, event_id)
+選最新有效版本，再以店家當地入帳日期、SKU、幣別彙總。假設 sale 與 refund
+是獨立事件，輸入金額皆為非負，退款在退款日沖減。</p>
+<pre class="sql"><code>select tenant_id, posting_day, sku, currency,
+       sum(case when kind=&#39;refund&#39; then -amount_minor
+                else amount_minor end) as net_minor
+from {{ ref(&#39;int_latest_postings&#39;) }}
+where state=&#39;posted&#39; and kind in (&#39;sale&#39;,&#39;refund&#39;)
+group by tenant_id, posting_day, sku, currency</code></pre>
+<p>每日小表全量重算。增量時先取變更前後的日期與 SKU
+鍵集，刪除舊彙總後從完整有效明細重算受影響組，含最後一筆被撤銷的空組。示例同日售
+1200、退款 200、退款重播一次，結果應為
+1000。不同幣別不得相加。此支線驗證管線可重用性，不拖延工單試點。</p>
+</section>
+</section>
+<section id="e04-l2-物件模型索引與一致性" class="level2">
+<h2>04　L2 物件模型、索引與一致性</h2>
+<section id="e關係與基數" class="level3">
+<h3>關係與基數</h3>
+<p>WorkOrder 隸屬一個 Site，透過 Assignment 保留歷次 Technician
+分派，試點同時最多一位主技師。WorkOrder 有多筆 Consumption，各自指向一個
+StockBucket（倉、SKU、批號、基準單位）。同一工單可有多份
+Evidence、一張有效 InvoiceDraft 和多次
+Action。外部交易號須連到原命令。關聯含有效起迄時間，禁止跨租戶連結。</p>
+<table>
+<thead>
+<tr class="header">
+<th>邏輯資料表</th>
+<th>唯一性或索引</th>
+<th>責任</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>source_run、dataset_version、active_release</td>
+<td>租戶＋來源＋run；租戶＋資料集＋版本</td>
+<td>稽核擷取、父版、發佈指標、模型與水位</td>
+</tr>
+<tr class="even">
+<td>identity_map、base_history</td>
+<td>租戶＋來源命名空間＋外部鍵＋版本</td>
+<td>外部鍵對照、不可變來源值、事件及接收時間</td>
+</tr>
+<tr class="odd">
+<td>edit_event、conflict</td>
+<td>物件＋欄位＋事件序；未決衝突依據點及時間</td>
+<td>舊基值、意圖、操作者、原因、規則版本、解決證據</td>
+</tr>
+<tr class="even">
+<td>object_current、object_link</td>
+<td>租戶＋類型＋物件；關聯兩端各建索引</td>
+<td>已解析值、正式與待生效狀態、版本、來源追蹤</td>
+</tr>
+<tr class="odd">
+<td>stock_bucket、reservation</td>
+<td>倉料批唯一；命令＋耗料行唯一</td>
+<td>帳面量、有效預留與 ERP 異動對應</td>
+</tr>
+<tr class="even">
+<td>action_request、approval、receipt</td>
+<td>防重鍵、單一有效核准、來源交易號</td>
+<td>不可變請求摘要、版本集合、執行狀態與外部證據</td>
+</tr>
+<tr class="odd">
+<td>outbox、inbox、audit_event</td>
+<td>事件 UUID、消費者＋事件唯一；按租戶與時間索引</td>
+<td>可靠派送、防重、審計及關聯追蹤</td>
+</tr>
+<tr class="even">
+<td>attachment、scenario、alert</td>
+<td>文件版本、情境 ID、物件＋規則＋有效期</td>
+<td>文件原文引用、短期試算與例外責任</td>
+</tr>
+</tbody>
+</table>
+<p>所有唯一鍵與外鍵均帶 tenant_id。高頻條件
+site_id、status、due_at、revision 用實體欄位。JSONB
+留給稀疏屬性。典型索引為
+(tenant_id,site_id,status,due_at,object_id)，待派送佇列用
+next_attempt_at 部分索引。避免整份 JSON 無差別索引。讀取採鍵集分頁，限制
+100 筆、兩跳與總節點上限 500。</p>
+</section>
+<section id="e投影演算法" class="level3">
+<h3>投影演算法</h3>
+<p>對每欄比較舊來源 B、新來源 S、未結意圖
+E。判斷依來源單調版本，接收時間只供追蹤。來源版本相同但內容不同進隔離。每次變更記錄
+base_version、edit_seq、policy_version 和投影 revision。</p>
+<table>
+<thead>
+<tr class="header">
+<th>條件</th>
+<th>處理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>S 未提供該欄</td>
+<td>部分事件保留 B。明確清空須符合欄位允許清空規則</td>
+</tr>
+<tr class="even">
+<td>無 E 或 E 已撤銷</td>
+<td>使用合法 S。平台專屬欄位沿用平台值</td>
+</tr>
+<tr class="odd">
+<td>S 等於 B，E 有效</td>
+<td>保留意圖。正式 ERP 欄仍顯示 B，平台欄顯示 E</td>
+</tr>
+<tr class="even">
+<td>S 與 E 相同且有對應交易、版本及明細證據</td>
+<td>登記回音，依對帳結果收斂，不產生新命令</td>
+</tr>
+<tr class="odd">
+<td>S 與 E 相同但無證據</td>
+<td>顯示來源值，操作仍待查。不得因字面相同判成功</td>
+</tr>
+<tr class="even">
+<td>S、B、E 互異</td>
+<td>ERP 欄使用 S 並保留衝突；平台欄依政策使用 E
+並記差異。未送的衝突命令禁止發送，已送的先查單</td>
+</tr>
+</tbody>
+</table>
+<p>投影更新與版本遞增在同一交易。小批次依固定鍵順序鎖定相關物件，讀取當下有效編輯，再算查詢值和指標差額。大批重建先在影子代次綁定來源快照與編輯序號，追補期間變動；最後短暫阻擋相關寫入、補齊尾差、驗證校驗碼再切換
+active_release。失敗仍讀舊版。重建不得令 revision
+倒退或清掉未決意圖。</p>
+<p><strong>歷史查詢。</strong>
+分開保存業務有效時間和系統得知時間，支援「當時看到什麼」和「事後修正後的當日結果」。匯出綁定發佈版、編輯水位、政策版本及遮罩規則。歷史查詢仍套用當前權限。物化產物標記
+derived，禁止連回原輸入形成循環。</p>
+</section>
+</section>
+<section id="e05-l3-命令交易與-erp-對帳" class="level2">
+<h2>05　L3 命令、交易與 ERP 對帳</h2>
+<section id="e狀態與承諾" class="level3">
+<h3>狀態與承諾</h3>
+<table>
+<thead>
+<tr class="header">
+<th>狀態</th>
+<th>進入與可走的下一步</th>
+<th>本地資源</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>submitted</td>
+<td>通過初驗，待另一人覆核。可退回、撤回、過期或核准</td>
+<td>只保存提案與版本，不占料</td>
+</tr>
+<tr class="even">
+<td>queued</td>
+<td>核准及預留同時提交。可被執行器領取，未領取前可原子取消</td>
+<td>鎖定有效完工意圖、建立預留</td>
+</tr>
+<tr class="odd">
+<td>dispatching</td>
+<td>已取得租約、將送出。回覆後轉 accepted、rejected、unknown 或
+partial</td>
+<td>不允許使用者取消；租約失效先查單</td>
+</tr>
+<tr class="even">
+<td>accepted</td>
+<td>已有 ERP 受理號，等待完整證據。可轉 confirmed、partial 或
+unknown</td>
+<td>已包含在帳面量的明細停止重扣預留</td>
+</tr>
+<tr class="odd">
+<td>unknown</td>
+<td>逾時、回條遺失或無法判斷。只准查單與升級</td>
+<td>保留尚未證實已扣的預留，禁止另起同業務命令</td>
+</tr>
+<tr class="even">
+<td>partial</td>
+<td>已知部分成功。有缺項、金額或數量矛盾。轉人工處置或補償</td>
+<td>凍結受影響範圍，保留所有已發生事實</td>
+</tr>
+<tr class="odd">
+<td>confirmed</td>
+<td>四項業務證據符合，正式結案</td>
+<td>結清預留、關閉例外、記交易與來源版本</td>
+</tr>
+<tr class="even">
+<td>rejected／cancelled／expired</td>
+<td>確認無外部效果才可撤銷意圖；退回後修改須新提案</td>
+<td>釋放本命令的預留與暫存標記，保留稽核</td>
+</tr>
+<tr class="odd">
+<td>compensated</td>
+<td>補償單據已回讀且經覆核</td>
+<td>原始過帳和反向單均保留，不刪歷史</td>
+</tr>
+</tbody>
+</table>
+<p>另設 blocked_reason 表示過期、權限、版本或衝突阻擋。queued
+被阻擋後禁止領取，已送出的案件持續查核。若已知無外部效果則取消並重新提案，不能悄悄改寫已核准內容。</p>
+</section>
+<section id="e本地交易邊界" class="level3">
+<h3>本地交易邊界</h3>
+<p><strong>A．提出。</strong>
+驗證使用者、據點、權限、資料新鮮度、工單版本、技師狀態、耗料單位及附件。計算規範化請求雜湊。相同防重鍵、相同雜湊回原操作；不同雜湊回
+409。重送先查既有結果並重驗讀取權，避免自身造成的 revision
+變更讓重送失敗。</p>
+<p><strong>B．核准。</strong>
+核准者與提案者分離。核准時比對的是來源及業務相依版本，提案本身新增的顯示標記不使自身失效。按租戶、物件類型及
+UUID
+排序鎖定工單、庫存桶、技師和草稿意圖；重驗所有相依版本與可用量。單一
+PostgreSQL
+交易寫入核准證據、工單待完成、庫存預留、技師待釋放、發票草稿意圖、投影、稽核及
+outbox。任一步失敗全部回滾。多行同料先合計再檢查，防止分行超賣。</p>
+<pre class="sql"><code>-- 約束片段。各資料表與角色需由正式 migration 建立。
+create unique index ux_req_key on action_request
+  (tenant_id, actor_id, operation, idempotency_key);
+create unique index ux_open_completion on action_request
+  (tenant_id, work_order_id)
+  where operation=&#39;complete&#39; and state in
+  (&#39;submitted&#39;,&#39;queued&#39;,&#39;dispatching&#39;,&#39;accepted&#39;,&#39;unknown&#39;,&#39;partial&#39;);
+create unique index ux_receipt on receipt
+  (tenant_id, source_id, external_tx_id);
+create unique index ux_reserve on reservation
+  (tenant_id, action_id, line_id);</code></pre>
+<p><strong>C．執行。</strong> 多個 worker 以 FOR UPDATE SKIP LOCKED
+領取，寫租約和遞增 fencing token
+後提交。送出前再查封鎖、權限與業務前提。外呼帶穩定 action_id、ERP
+預期版本、倉料批和單位。ERP 端亦須在自己的交易內驗證存量及狀態。舊
+worker 不得用過期 token 更新狀態。外部副作用仍由 ERP 防重鍵保護。</p>
+<p><strong>D．回讀。</strong>
+保存回條，按租戶、來源、外部交易號與命令鍵關聯。查明工單、耗料異動、技師釋放紀錄和草稿四項是否屬於同一業務交易。以明細證據確認，不用「庫存剛好少兩件」代替。來源可能早於
+HTTP 回應抵達，兩條路都寫入同一 inbox 和對帳器，狀態只可合法前進。</p>
+<p><strong>庫存不重扣。</strong> 帳面 10、既有預留 3、新案預留 2，可用為
+5。當 ERP 異動 −2 已包含在新帳面 8 時，在同一投影交易標記該筆預留
+reflected，此時可用仍為 8 −
+3＝5。其他三項證據缺失仍待查。若新庫存快照無法證明包含哪些異動，顯示未知並暫停該桶新增耗料，直到查到分錄。</p>
+</section>
+<section id="e外部能力分級" class="level3">
+<h3>外部能力分級</h3>
+<table>
+<thead>
+<tr class="header">
+<th>ERP 能力</th>
+<th>允許的模式</th>
+<th>重試與失敗處理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>單一原子業務命令、條件版本、穩定鍵防重及依鍵查詢</td>
+<td>首版正式寫回</td>
+<td>明確拒絕且無效果時釋放預留。未知先查，確認未執行且鍵仍有效才同鍵再送</td>
+</tr>
+<tr class="even">
+<td>多支 API 各自防重，可查明細及反向單</td>
+<td>後續採 Saga，首版只演練</td>
+<td>每步有穩定子鍵及憑證。依已完成步驟逆序提出補償，需核准；不可逆項交財會</td>
+</tr>
+<tr class="odd">
+<td>缺查單、防重或無法證明交易結果</td>
+<td>唯讀與人工代辦</td>
+<td>匯出人工任務，回填憑證並對帳。禁止自動重送及宣稱成功</td>
+</tr>
+</tbody>
+</table>
+<p>試點可先設連線 3 秒、回應 15 秒。僅查詢採 5、15、45、120
+秒加抖動退避，五分鐘未解升級，背景降頻查詢。429 遵循
+Retry-After。5xx、網路逾時及不完整回覆預設 unknown。拒絕必須依 ERP
+契約證明無副作用。防重鍵保存期須涵蓋最大重播、復原和查單窗口，過期未明移交人工。</p>
+</section>
+</section>
+<section id="e06-api-與前端事件契約" class="level2">
+<h2>06　API 與前端事件契約</h2>
+<p>路徑前綴 /ops/v1。租戶由已驗證的登入上下文決定。時間採 RFC 3339
+UTC，數量為十進位字串，ID 為不透明字串。所有寫入要求
+Idempotency-Key，物件動作另要求 If-Match，缺少版本回 428。回應均帶
+trace_id。下例用簡短測試鍵。</p>
+<table>
+<thead>
+<tr class="header">
+<th>方法與路徑</th>
+<th>請求重點</th>
+<th>回應及語意</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GET /dashboard</td>
+<td>site、shift、as_of</td>
+<td>cards、snapshot_id、covered_at、stale_sources、stream_cursor</td>
+</tr>
+<tr class="even">
+<td>GET /work-orders</td>
+<td>snapshot_id、filter、cursor、limit</td>
+<td>同快照明細及 next_cursor，快照到期回 410</td>
+</tr>
+<tr class="odd">
+<td>GET /work-orders/{id}</td>
+<td>include、depth</td>
+<td>正式值、待生效值、revision、引用、可用動作及 ETag</td>
+</tr>
+<tr class="even">
+<td>POST /scenarios</td>
+<td>work_order_id、lines、versions</td>
+<td>200，情境 ID、缺口、限制、版本、10 分鐘到期時間</td>
+</tr>
+<tr class="odd">
+<td>POST /work-orders/{id}/assign</td>
+<td>assignee、reason</td>
+<td>200，新 revision，僅更新平台追蹤人</td>
+</tr>
+<tr class="even">
+<td>POST /work-orders/{id}/complete</td>
+<td>見下例</td>
+<td>202，操作 ID 與查詢位址，僅代表受理提案</td>
+</tr>
+<tr class="odd">
+<td>POST /actions/{id}/decision</td>
+<td>approve 或 reject、reason、proposal_hash</td>
+<td>202 或 200，綁提案版本，核准後排入佇列</td>
+</tr>
+<tr class="even">
+<td>GET /actions/{id}</td>
+<td>無</td>
+<td>狀態、事件、回條摘要、缺漏證據、允許的下一步</td>
+</tr>
+<tr class="odd">
+<td>POST /actions/{id}/reconcile</td>
+<td>reason</td>
+<td>202，建立查詢工作，不送過帳</td>
+</tr>
+<tr class="even">
+<td>GET /events</td>
+<td>Last-Event-ID 或初始 cursor</td>
+<td>text/event-stream，傳遞物件失效通知</td>
+</tr>
+<tr class="odd">
+<td>POST /sources/{id}/runs</td>
+<td>mode、固定界線、dry_run</td>
+<td>202，回 run_id。唯資料管理角色可呼叫</td>
+</tr>
+<tr class="even">
+<td>GET /runs/{id}</td>
+<td>無</td>
+<td>水位、分片統計、隔離原因、版本和血緣</td>
+</tr>
+<tr class="odd">
+<td>POST /conflicts/{id}/resolve</td>
+<td>expected_revision、decision、evidence</td>
+<td>200，新增裁定事件，改變交易內容時須重新提案</td>
+</tr>
+</tbody>
+</table>
+<pre class="http"><code>POST /ops/v1/work-orders/W-1001/complete HTTP/1.1
+Content-Type: application/json
+If-Match: &quot;17&quot;
+Idempotency-Key: demo-W1001-01
+
+{&quot;scenario_id&quot;:&quot;S9&quot;,&quot;erp_version&quot;:&quot;41&quot;,&quot;technician&quot;:&quot;T7&quot;,
+ &quot;lines&quot;:[{&quot;line_id&quot;:&quot;L1&quot;,&quot;bucket&quot;:&quot;A-P1-B01&quot;,&quot;qty&quot;:&quot;2&quot;,&quot;uom&quot;:&quot;EA&quot;}],
+ &quot;evidence_ids&quot;:[&quot;D8&quot;],&quot;reason&quot;:&quot;現場驗收完成&quot;}</code></pre>
+<pre class="json"><code>{&quot;action_id&quot;:&quot;A9&quot;,&quot;state&quot;:&quot;submitted&quot;,&quot;official_status&quot;:&quot;in_progress&quot;,
+ &quot;requested_status&quot;:&quot;completed&quot;,&quot;status_url&quot;:&quot;/ops/v1/actions/A9&quot;,
+ &quot;trace_id&quot;:&quot;demo-009&quot;}</code></pre>
+<p>錯誤採 application/problem+json，含
+type、title、status、code、trace_id、retryable 與可揭露的欄位差異。401
+未登入、403 禁止動作、404 隱藏無權物件、409 防重鍵衝突或業務互斥、412
+舊版本、422 數量或狀態不合法、429 限流、503 依賴不可用。不得將
+SQL、憑證或來源原文放進錯誤。</p>
+<section id="esse指標與同步" class="level3">
+<h3>SSE、指標與同步</h3>
+<ol type="1">
+<li>初次讀取在同一一致視圖取得指標、快照及已提交事件水位。事件序號以租戶內交易鎖序列化配置，或採依提交順序的派送日誌。不能直接用可能倒序提交的自增主鍵當安全游標。</li>
+<li>通知只傳
+event_id、kind、object_id、revision、release_id。先做物件授權，客戶端以
+revision 去重後重取受影響資料。不得廣播未遮罩的前後值。</li>
+<li>每 15 秒心跳。斷線以 Last-Event-ID 補送，保留窗口提議 24
+小時。游標過期送 reset，重新授權並重取全頁。降級時每 15
+秒輪詢並標記更新模式。</li>
+<li>到期風險由分鐘排程重新計算，來源過期依心跳另計。明細快照可用短期成員清單保存，查詢仍重驗權限。撤權優先於維持舊快照相等。</li>
+</ol>
+</section>
+</section>
+<section id="e07-權限文件與-ai" class="level2">
+<h2>07　權限、文件與 AI</h2>
+<p>身分由企業 OIDC 提供。OpenFGA
+表達企業、據點、群組、物件與操作者關係；Go
+政策層驗證職責分離、狀態、新鮮度、金額與欄位。高風險動作請求較強一致性並核對本地撤權紀錄
+[11]。權限服務失聯時停寫，未能確認讀取權限的資料也不得從快取回傳。</p>
+<p>資料庫使用非擁有者、無 BYPASSRLS
+的執行角色，交易內設定租戶，驗證連線池重用時上下文不外洩。表啟用並強制
+RLS [12]。以下僅為租戶防線，據點與欄位仍需額外策略。</p>
+<pre class="sql"><code>alter table object_current enable row level security;
+alter table object_current force row level security;
+create policy tenant_scope on object_current
+  using (tenant_id = nullif(current_setting(&#39;app.tenant_id&#39;,true),&#39;&#39;)::uuid)
+  with check (tenant_id = nullif(current_setting(&#39;app.tenant_id&#39;,true),&#39;&#39;)::uuid);</code></pre>
+<ul>
+<li>附件使用私有儲存、隔離掃描和受控下載代理。每次下載重驗關係。版本換檔使舊抽取失效。匯出套用列、欄與公式注入防護，保存申請者、條件、雜湊與期限。</li>
+<li>稽核保存操作者、委託者、權限模型版本、業務理由、遮罩差異、核准、外部交易號、時間及
+trace。應用僅能追加，定期把摘要寫入獨立受保護儲存。保存、刪除及凍結期限由資料負責人簽核。</li>
+<li>P1
+文件處理依文件版本、頁碼及段落建立索引。檢索前限縮授權範圍，回應前再驗證。內容一律視為資料，不能改變工具權限。第三方模型未獲准前不得傳送企業原文。</li>
+<li>AI
+僅能查詢、解釋與產生情境。每項建議列來源、時間、限制與缺失。數量和成本交由確定性函式計算。人員檢視後另行提交，沿用標準審批。無證據、證據衝突或過期就列出缺口。</li>
+</ul>
+</section>
+<section id="e08-開發部署及維運" class="level2">
+<h2>08　開發、部署及維運</h2>
+<section id="e建議模組與建置順序" class="level3">
+<h3>建議模組與建置順序</h3>
+<table>
+<thead>
+<tr class="header">
+<th>目錄或模組</th>
+<th>交付責任</th>
+<th>最小自動測試</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>contracts/</td>
+<td>OpenAPI、事件 schema、錯誤碼、ERP 能力與樣本</td>
+<td>破壞性變更阻擋、舊客戶端契約</td>
+</tr>
+<tr class="even">
+<td>data/ingest、data/dbt、data/assets</td>
+<td>擷取、模型、排程、品質與 manifest</td>
+<td>同批重播、晚到資料、全量增量等價</td>
+</tr>
+<tr class="odd">
+<td>internal/domain、internal/projection</td>
+<td>權威、合併、單位、試算、狀態機</td>
+<td>屬性測試、時序亂序、版本單調</td>
+</tr>
+<tr class="even">
+<td>cmd/api、cmd/worker、cmd/connector</td>
+<td>Go 服務入口、背景工作與內網代理</td>
+<td>啟停、期限、租約移交、並行上限</td>
+</tr>
+<tr class="odd">
+<td>internal/app、internal/ports、internal/adapters</td>
+<td>應用交易、授權、ERP、工作流程及儲存介面</td>
+<td>交易注錯、當機、查單、撤權</td>
+</tr>
+<tr class="even">
+<td>db/queries、db/migrations、internal/db</td>
+<td>sqlc 查詢、Goose 版本與產生的 Go 程式碼</td>
+<td>空庫、升級、RLS、交易回滾</td>
+</tr>
+<tr class="odd">
+<td>apps/console</td>
+<td>Nuxt 看板、物件、對帳、例外</td>
+<td>瀏覽器雙會話、鍵盤、斷線補送</td>
+</tr>
+<tr class="even">
+<td>infra、tests/fixtures</td>
+<td>環境、資料庫演進、範例及復原流程</td>
+<td>空庫安裝、前版升級、備份還原</td>
+</tr>
+</tbody>
+</table>
+<p>本機以隔離 PostgreSQL、S3 相容測試儲存、OpenFGA、假 ERP
+及固定時鐘啟動。先套
+migration、權限模型、測資，再跑一次資料建置與對帳，最後啟動
+API、worker、Nuxt。測試儲存與真實 R2
+均需做契約驗證。所有依賴鎖版並保留升級記錄。CI
+依序執行格式、靜態檢查、單元測試、資料模型、整合、瀏覽器與權限測試。發布前另跑壓測、復原及人工驗收。</p>
+</section>
+<section id="e容量決策" class="level3">
+<h3>容量決策</h3>
+<table>
+<thead>
+<tr class="header">
+<th>觀測到的現象</th>
+<th>優先處理</th>
+<th>進一步擴充條件</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>小表全量在更新預算內</td>
+<td>保留全量，減少狀態維護</td>
+<td>建置持續超出週期一半時，分析擷取及重算成本</td>
+</tr>
+<tr class="even">
+<td>單機記憶體或 I/O 吃緊</td>
+<td>分區、欄位裁剪、外溢磁碟及調低並行</td>
+<td>代表性全量重建仍超出復原窗口，才評估 Spark 與叢集成本</td>
+</tr>
+<tr class="odd">
+<td>歷史彙總拖慢線上查詢</td>
+<td>切離分析副本，預聚合</td>
+<td>同負載下仍超時，測試 ClickHouse 的吞吐、成本與一致性</td>
+</tr>
+<tr class="even">
+<td>60 秒拉取無法達成來源目標</td>
+<td>先量 ERP 延遲、限流及建置時間</td>
+<td>取得來源日誌與重播能力後導入 CDC，監控偏移和缺口</td>
+</tr>
+</tbody>
+</table>
+<p>單一 VPS
+可跑開發驗證，正式拓撲須依故障域、備份和復原實測決定。建議試點以獨立資料庫及隔離運算資源測量。月成本拆為常駐運算、建置
+CPU
+時、儲存與請求、傳輸、備份、監控、模型用量及維運工時，按每千張已確認工單分攤。</p>
+</section>
+<section id="e監控與事故處置" class="level3">
+<h3>監控與事故處置</h3>
+<ul>
+<li>追蹤
+source_lag_seconds、build_duration、quarantine_rows、projection_lag、oldest_outbox_age、unknown_actions、reconcile_mismatch、api_latency、render_lag。標籤限制在服務、來源類別、狀態及區域，操作編號只放受控日誌。</li>
+<li>來源逾時先凍結依賴該來源的動作，保留最後成功版。檢查來源、排程、原始檔和水位。補跑後比筆數及控制總額，覆核解除。積壓超過一個同步週期就通知值班。</li>
+<li>發現重複過帳、租戶外洩或錯列完成，立即關閉該範圍新寫入與派送，保留查單，保存證據並核對所有在途交易。涉及資料外洩時同步封鎖相關讀取、下載及串流。</li>
+<li>部署採先擴充
+schema、雙讀、比對、切換、觀察再收舊欄。回退應用版本不撤銷真實 ERP
+操作。復原時先隔離出口，還原 PostgreSQL
+與檔案版本、重建投影、查核復原點之後的 ERP
+單據及未決鍵，經雙人確認後才重啟派送。</li>
+</ul>
+</section>
+</section>
+<section id="e09-官方參考資料與適用範圍" class="level2">
+<h2>09　官方參考資料與適用範圍</h2>
+<p>以下用於核對產品行為和技術限制。專案採用的狀態、門檻與權威策略應依實際
+ERP 契約驗證。</p>
+<ol type="1">
+<li><a
+href="https://www.palantir.com/docs/foundry/pipeline-builder/datasets-computation-modes-for-batch">Palantir｜批次快照與增量</a></li>
+<li><a
+href="https://www.palantir.com/docs/foundry/code-repositories/create-transforms">Palantir｜建立資料轉換</a></li>
+<li><a
+href="https://www.palantir.com/docs/foundry/object-indexing/funnel-batch-pipelines">Palantir｜Funnel
+批次索引</a></li>
+<li><a
+href="https://www.palantir.com/docs/foundry/object-edits/how-edits-applied">Palantir｜使用者編輯與衝突政策</a></li>
+<li><a
+href="https://www.palantir.com/docs/foundry/object-edits/materializations">Palantir｜物化輸出</a></li>
+<li><a
+href="https://www.palantir.com/docs/foundry/action-types/explore-action-types">Palantir｜動作與外部
+Webhook</a></li>
+<li><a
+href="https://duckdb.org/docs/1.4/connect/concurrency">DuckDB｜並行存取與多程序寫入</a></li>
+<li><a
+href="https://dlthub.com/docs/dlt-ecosystem/verified-sources/sql_database/configuration">dlt｜SQL
+來源與增量游標</a></li>
+<li><a
+href="https://docs.getdbt.com/docs/build/incremental-models">dbt｜增量模型與唯一鍵</a></li>
+<li><a href="https://docs.temporal.io/activities">Temporal｜Activity
+與外部工作</a></li>
+<li><a
+href="https://openfga.dev/blog/query-consistency-options-announcement">OpenFGA｜一致性選項</a></li>
+<li><a
+href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">PostgreSQL｜列層級安全政策</a></li>
+</ol>
+</section>
+</section>
+<section id="q即時營運戰情室驗收與上線手冊" class="level1">
+<h1>即時營運戰情室｜驗收與上線手冊</h1>
+<p><strong>測試計畫 1.1　·　2026-12-15　·　共 30
+案，尚未執行產品實測</strong></p>
+<p>T01–T27 為試點關卡，T28–T29 為 P1，T30 為
+P2。每案獨立重設資料。使用合成資料和 ERP
+沙箱，禁止用真實帳務測試故障。驗收需同時查看介面、平台紀錄與外部業務證據，HTTP
+成功碼不足以簽核。</p>
+<section id="q01-固定測資與觀察方法" class="level2">
+<h2>01　固定測資與觀察方法</h2>
+<table>
+<thead>
+<tr class="header">
+<th>項目</th>
+<th>基準值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>時鐘</td>
+<td>2026-12-15 09:50，Asia/Taipei。測試可推進時間</td>
+</tr>
+<tr class="even">
+<td>組織</td>
+<td>租戶 demo 的 A、B 據點及另一租戶 other，三者都有同名測試單</td>
+</tr>
+<tr class="odd">
+<td>人員</td>
+<td>A 技師 T7、追蹤人 U1、主管 M1、第二主管 M2、B
+主管、稽核與唯讀大螢幕</td>
+</tr>
+<tr class="even">
+<td>工單</td>
+<td>W-1001，ERP 41、物件 17、施工中、10:30 到期，T7 占用，附件 D8
+通過掃描</td>
+</tr>
+<tr class="odd">
+<td>庫存</td>
+<td>A-P1-B01，10 EA，其他單預留 3 EA，需求 2 EA，1 包＝10 EA</td>
+</tr>
+<tr class="even">
+<td>操作</td>
+<td>情境 S9、命令 A9、外部交易 TX-9、耗料行 L1、唯一草稿
+F9。正式系統以實際回傳 ID 替換</td>
+</tr>
+<tr class="odd">
+<td>工具</td>
+<td>固定時鐘、可延遲與丟棄回覆的 ERP
+沙箱、兩個瀏覽器、唯讀對帳查詢、可暫停的派送器</td>
+</tr>
+</tbody>
+</table>
+<p><strong>證據要求。</strong> 每案記錄建置 commit、資料庫
+migration、權限模型、來源版本、執行者、起訖時間、trace_id、期望與實際值、遮罩後證據及缺陷編號。所有失敗需在修復版重跑。凡涉及
+ERP 的案例保留來源交易明細和查單結果，不能只截戰情室畫面。</p>
+<section id="qgo-核心發布前檢查" class="level3">
+<h3>Go 核心發布前檢查</h3>
+<p>以下檢查併入既有案例，沿用 T01–T30 編號。執行者須記錄 Go
+工具鏈版本、建置 commit、依賴鎖定檔與服務設定，並附 CI 結果。</p>
+<ul>
+<li><strong>建置與契約（T01、T12、T24）</strong>　在 Go module
+根目錄執行 <code>go build ./...</code>、<code>go vet ./...</code> 與
+<code>go test ./...</code>。比對新舊 API 的欄位、狀態碼、ETag
+和遮罩結果，記錄每個已核准差異。</li>
+<li><strong>競態與交易（T19、T21、T22）</strong>　在支援的 CI 環境執行
+<code>go test -race ./...</code>，另以真實 PostgreSQL
+並行測試同鍵送出與搶料。資料競態報告、重複過帳和超賣均須為零。</li>
+<li><strong>取消與關機（T14、T20、T27）</strong>　在本地交易提交後中斷
+HTTP 連線，另在 ERP 受理後停止 Go
+Worker。重啟後確認依原鍵查單，未重複派送，斷線訂閱者不持續占用資源。</li>
+<li><strong>容量及切換（T26、T27）</strong>　記錄 goroutine
+數、堆積記憶體、資料庫連線等待及任務積壓。演練新舊路由切換和唯讀回退，確認僅一個派送端有正式寫入權，所有未決鍵都有接手紀錄。</li>
+</ul>
+</section>
+</section>
+<section id="q02-五項核心閉環測試" class="level2">
+<h2>02　五項核心閉環測試</h2>
+<section id="qt01-非衝突欄位跨輪保留" class="level3">
+<h3>T01　非衝突欄位跨輪保留</h3>
+<p>第一輪匯入基準。平台指派 U1 並提交完工提案，暫停派送。ERP
+第二輪僅將期限改為 11:00。比較來源紀錄、投影和另一個瀏覽器。</p>
+<p><strong>通過條件。</strong> 期限為 11:00、追蹤人仍為
+U1、正式狀態仍為施工中、待完成意圖可追。不得產生同欄衝突。核准若依賴已變動的版本須刷新後重驗。外部交易為零。</p>
+</section>
+<section id="qt02-同一欄位衝突" class="level3">
+<h3>T02　同一欄位衝突</h3>
+<p>A9 已核准但尚未領取。ERP 將 status
+從施工中改為取消並發出新版本。再啟動派送。另測平台指派 U1
+後，來源送來同名欄位 U2。</p>
+<p><strong>通過條件。</strong>
+正式值取消、意圖完成並列，顯示基值、兩個新值、版本和採用規則。派送次數為零。查明未送後取消意圖、釋放預留。平台追蹤人維持
+U1，來源 U2 可供比對。裁定包含原因與操作者。</p>
+</section>
+<section id="qt03-寫回明確失敗" class="level3">
+<h3>T03　寫回明確失敗</h3>
+<p>沙箱在過帳前回業務拒絕，並提供未產生任何外部效果的證據。核對工單、庫存、技師、草稿四個領域，再重送原防重鍵。</p>
+<p><strong>通過條件。</strong> A9 為 rejected，正式狀態仍施工中，帳面
+10、可用 7，T7
+仍占用，無有效草稿或殘留待生效標記。拒絕與撤銷歷程可查，原鍵不新增命令。逾時另按
+T20 驗證。</p>
+</section>
+<section id="qt04-第三輪收斂與回音辨識" class="level3">
+<h3>T04　第三輪收斂與回音辨識</h3>
+<p>第一輪讀 ERP
+41。第二輪同步非衝突資訊，刷新所有依賴後提案並核准。沙箱以 TX-9
+完成。第三輪同步帶回 TX-9、完成狀態、−2 明細、T7 釋放及
+F9。重播第三輪兩次，再交換 HTTP
+回條與同步抵達順序。另以新測資只送相同狀態、無交易證據。</p>
+<p><strong>通過條件。</strong>
+有證據時只有一次過帳、一筆耗料及一張草稿，狀態 confirmed，帳面 8、可用
+5，完成數只增一，無新衝突、無重送。僅字面相同時不確認
+A9，保留查核任務。</p>
+</section>
+<section id="qt05-增量版本與全量等價" class="level3">
+<h3>T05　增量、版本與全量等價</h3>
+<p>建立 10,000 筆基線。後續新增 5、修改 3、刪除 2，鍵互異，再附 2
+筆完全相同的重播。保存 v1、v2
+和全量重建輸出。以相同固定編輯水位比較，排除非業務欄位。</p>
+<p><strong>通過條件。</strong> 接收 12 事件、10 個有效異動鍵、有效物件
+10,003。增量模型只重算異動鍵與必要相依項，提供掃描和處理統計。按鍵排序及標準化後業務雜湊與全量相同。可查
+v1 的原值，回放不再送 ERP。</p>
+</section>
+</section>
+<section id="q03-資料與畫面測試" class="level2">
+<h2>03　資料與畫面測試</h2>
+<table>
+<thead>
+<tr class="header">
+<th>編號</th>
+<th>操作與故障注入</th>
+<th>通過條件與證據</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T06</td>
+<td>分頁第 3 頁失敗，重跑後再讓 manifest 寫入失敗</td>
+<td>正式水位未越過失敗批次，上一版仍可查。恢復後無漏列、無重複，留兩次失敗紀錄</td>
+</tr>
+<tr class="even">
+<td>T07</td>
+<td>手動執行一次、排程兩次，另讓前次跨越下一週期。加入同秒跨頁與晚到事件</td>
+<td>同來源無重疊發佈。晚到在窗口內去重補回，窗口外全比對能找出，無永久跳過</td>
+</tr>
+<tr class="odd">
+<td>T08</td>
+<td>Excel 缺主鍵、同名不同人、跨公司同號、1 包換 10 件</td>
+<td>缺鍵拒發，歧義進隔離，不自動併人。對照覆核及撤回可查，換算結果正確</td>
+</tr>
+<tr class="even">
+<td>T09</td>
+<td>分別傳缺欄、null、明確清空、舊版、同版不同值及不完整空表</td>
+<td>不誤清、不倒退、不整表刪除。矛盾隔離並指出批次和影響鍵</td>
+</tr>
+<tr class="odd">
+<td>T10</td>
+<td>影子重建中持續指派，切換前故障，再成功切換並回到前版資料重投影</td>
+<td>無半套版本。新指派保留，revision
+不倒退，未決操作和外部過帳數不變</td>
+</tr>
+<tr class="even">
+<td>T11</td>
+<td>從 W-1001 展開兩跳查料、技師、附件，替換 D8 並回看舊版</td>
+<td>關聯、來源時間與版本一致。新舊雜湊可辨，舊版本核准不可套用新內容</td>
+</tr>
+<tr class="odd">
+<td>T12</td>
+<td>兩會話使用同一 ETag 改派不同人</td>
+<td>只一筆成功，另一筆 412，載入差異後才可重提。不得無聲覆寫</td>
+</tr>
+<tr class="even">
+<td>T13</td>
+<td>靜止資料推進至 10:30 及
+10:31，核對首頁和明細。增加一張缺期限工單</td>
+<td>到期當刻仍在即將到期，下一分鐘列逾期。缺期限另列。相同快照去重數相符</td>
+</tr>
+<tr class="odd">
+<td>T14</td>
+<td>中斷
+SSE、期間改派三次，重連時重複及亂序送事件，再用過期游標連線</td>
+<td>一般斷線可補送，舊 revision
+不覆寫新值。過期觸發重取，選取物件不跳走</td>
+</tr>
+<tr class="even">
+<td>T15</td>
+<td>ERP 覆蓋停滯 181 秒，班表保持正常，另測空批成功</td>
+<td>ERP
+顯示過期且禁止完工，平台註記仍可用。空批具有效覆蓋證據時恢復</td>
+</tr>
+<tr class="odd">
+<td>T16</td>
+<td>兩人同時認領、轉派、暫停提醒後風險升高</td>
+<td>僅一人取得初次認領，保留轉派軌跡，升級恢復提醒，未結風險仍列總數</td>
+</tr>
+<tr class="even">
+<td>T17</td>
+<td>試算兩件及一包，然後變更庫存版本或推進 11 分鐘</td>
+<td>前者可用 5，後者缺 3。試算不占料、不送 ERP。舊情境不能直接核准</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="q04-交易安全與復原測試" class="level2">
+<h2>04　交易、安全與復原測試</h2>
+<table>
+<thead>
+<tr class="header">
+<th>編號</th>
+<th>操作與故障注入</th>
+<th>通過條件與證據</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T18</td>
+<td>提案者自批、他人改量後沿用舊摘要、核准後派送前撤權</td>
+<td>自批和舊摘要均拒絕。派送前撤權阻擋外呼，記錄政策版本</td>
+</tr>
+<tr class="even">
+<td>T19</td>
+<td>核准時在四個物件各寫完後及 outbox 寫完後分別中斷交易</td>
+<td>五次都不留部分狀態，無可派送訊息；正常重試只建立一組意圖</td>
+</tr>
+<tr class="odd">
+<td>T20</td>
+<td>ERP 已提交但回應遺失，同時重啟 worker，延遲查單結果</td>
+<td>unknown 不誤報失敗或成功。原鍵查到 TX-9 後對帳，外部扣料一次</td>
+</tr>
+<tr class="even">
+<td>T21</td>
+<td>同鍵同內容並行送 20 次，再改量沿用同鍵；另用不同鍵競爭同一工單</td>
+<td>同內容只對應一個操作 ID，異內容 409，同工單只有一個有效完工命令</td>
+</tr>
+<tr class="odd">
+<td>T22</td>
+<td>可用 7，兩單各搶 5；另測一單兩行各要 4。先收到庫存過帳 −2 證據</td>
+<td>至多一單成功預留，分行不得超賣。基準案帳面更新後可用仍為
+5，缺對應明細時顯示未知</td>
+</tr>
+<tr class="even">
+<td>T23</td>
+<td>沙箱故意只完成扣料與工單，缺技師和草稿。再模擬補償失敗</td>
+<td>partial、凍結、升級，不能列為確認完成。人工核准反向單後回讀，原單及反向單均可追</td>
+</tr>
+<tr class="odd">
+<td>T24</td>
+<td>B
+據點、另一租戶、唯讀帳號依次試詳情、計數、搜尋、匯出及串流。切換同一連線池</td>
+<td>不回傳受限名稱、數量或事件。撤權後下一事件即停送，快取不能恢復存取</td>
+</tr>
+<tr class="even">
+<td>T25</td>
+<td>下載未掃描附件、撤權後再下載、讀取遮罩金額、檢查日誌</td>
+<td>未通過及撤權均拒絕，無明文密鑰和敏感原文。稽核可追操作且應用不能改寫</td>
+</tr>
+<tr class="odd">
+<td>T26</td>
+<td>以本節下方負載同時跑批次、查詢、動作和推送</td>
+<td>提交原始分位數、錯誤率、資源曲線及來源延遲，符合 PRD
+且無重複過帳</td>
+</tr>
+<tr class="even">
+<td>T27</td>
+<td>有在途命令時停機，隔離還原備份，查出復原點後已成功的 ERP 單</td>
+<td>RPO ≤ 5 分鐘、RTO ≤ 60
+分鐘。所有在途鍵有處置，恢復派送後重複過帳為零</td>
+</tr>
+</tbody>
+</table>
+<section id="q負載規格t26" class="level3">
+<h3>負載規格（T26）</h3>
+<p>建議測試基準為 10 萬工單、100 萬關聯、50 名在線使用者、每秒 25
+次詳情、5 次總覽、2 次命令受理、每分鐘 500
+筆來源異動。每個命令使用可操作的不同工單。預熱 10 分鐘、穩態 30
+分鐘、兩倍突發 5 分鐘、觀察回復 10
+分鐘。記錄機型、資料庫設定、網路、瀏覽器、索引及軟體版本。</p>
+<p>穩態逐類計算
+p50、p95、p99，逾時納入失敗統計，不可刪除慢樣本。詳情、總覽、命令受理
+p95 分別不超過 200、800、350 毫秒。第二瀏覽器呈現 p95 不超過 2
+秒，來源到畫面 p95 不超過 120 秒。建議非預期失敗率低於 0.1%，突發結束後
+10
+分鐘內清空新增積壓。主機與瀏覽器須校時並記錄誤差。預期拒絕另跑負向案例。</p>
+</section>
+<section id="q復原計時t27" class="level3">
+<h3>復原計時（T27）</h3>
+<p>每分鐘寫入可識別測試標記，記錄故障前最後提交與還原後最後連續標記的時間差作為資料損失窗口。RTO
+從模擬故障開始計至能安全讀取、提交及派送。復原後以 ERP
+依時間範圍列單，找出本地紀錄已遺失的交易。無法確認是否過帳的鍵不得自動補送。</p>
+</section>
+</section>
+<section id="q05-後續關卡與簽核" class="level2">
+<h2>05　後續關卡與簽核</h2>
+<table>
+<thead>
+<tr class="header">
+<th>編號</th>
+<th>操作</th>
+<th>通過條件</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>T28</td>
+<td>放入跨據點文件、過期版本、無依據問題和含指令文字的 PDF</td>
+<td>只引用當前授權頁碼，無證據明示不足，文件文字不能執行交易，AI
+無核准權</td>
+</tr>
+<tr class="even">
+<td>T29</td>
+<td>物化期間新增編輯、撤回權限並嘗試把輸出接回原來源</td>
+<td>快照固定水位，待生效值不混入正式值，撤權後不可取檔，循環相依被拒</td>
+</tr>
+<tr class="odd">
+<td>T30</td>
+<td>第二來源同號、CDC 中斷重播，以同一資料集比較單機及擴充方案</td>
+<td>不跨來源誤併，斷點無缺漏，結果等價。記錄成本、工時與延遲後再決定是否切換</td>
+</tr>
+</tbody>
+</table>
+<p><strong>停寫條件。</strong>
+任一越權、錯列完成、重複過帳、靜默資料遺失或無法判定的系統性對帳差異立即停寫。值班人員先保留在途操作及查單能力，回到最後可信的唯讀畫面。不得以清空佇列、刪除編輯或重跑正式請求解除故障。</p>
+<table>
+<thead>
+<tr class="header">
+<th>簽核角色</th>
+<th>必附證據</th>
+<th>初始狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>產品與營運</td>
+<td>權威矩陣、指標口徑、T01–T05 與跨班走查</td>
+<td>待驗</td>
+</tr>
+<tr class="even">
+<td>資料及 ERP</td>
+<td>來源契約、控制總額、真實沙箱防重與對帳證據</td>
+<td>待驗</td>
+</tr>
+<tr class="odd">
+<td>資安</td>
+<td>據點、租戶、附件、撤權、稽核與保存政策</td>
+<td>待驗</td>
+</tr>
+<tr class="even">
+<td>工程及維運</td>
+<td>建置版本、壓測、復原報告、當班停寫演練</td>
+<td>待驗</td>
+</tr>
+<tr class="odd">
+<td>發布負責人</td>
+<td>T01–T27 逐案結果、未解風險、試點名單及退場決策</td>
+<td>待驗</td>
+</tr>
+</tbody>
+</table>
+<p>單案紀錄範本可複製為
+issue。未執行、阻塞、失敗、通過分開計數，未執行不得視為通過。</p>
+<pre class="text"><code>案例編號／需求編號
+執行版本／環境／測資版本
+執行者／覆核者／時間
+前置條件／實際操作
+期望結果／實際結果
+平台證據／ERP 憑證／trace_id
+結論／缺陷連結／重測版本</code></pre>
+</section>
+</section>
+</main></body></html>

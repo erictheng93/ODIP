@@ -1,0 +1,28 @@
+name: S0
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run contracts
+      - run: git diff --exit-code -- contracts/api.gen.go apps/console/api.gen.ts
+      - run: test -z "$(gofmt -l cmd contracts internal)"
+      - run: npm test
+      - run: go test -race ./...
+      - run: go install github.com/openfga/cli/cmd/fga@v0.6.5
+      - run: npm run reset
+      - run: node tests/simulator.mjs
+      - if: always()
+        run: docker compose down

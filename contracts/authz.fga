@@ -1,0 +1,50 @@
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define member: [user]
+
+type tenant
+  relations
+    define finance: [user, group#member]
+    define data_steward: [user, group#member]
+    define platform_ops: [user, group#member]
+    define auditor: [user, group#member]
+
+type site
+  relations
+    define tenant: [tenant]
+    define supervisor: [user, group#member]
+    define technician: [user, group#member]
+    define warehouse: [user, group#member]
+    define wallboard: [user]
+    define finance: finance from tenant
+    define data_steward: data_steward from tenant
+    define auditor: auditor from tenant
+    define can_view_dashboard: supervisor or technician or warehouse or wallboard or finance or data_steward or auditor
+    define can_list_work_orders: supervisor or warehouse or finance or data_steward or auditor
+    define can_manage_alerts: supervisor
+
+type work_order
+  relations
+    define site: [site]
+    define assigned_technician: [user]
+    define can_view: assigned_technician or can_list_work_orders from site
+    define can_view_amount: supervisor from site or finance from site
+    define can_view_pii: assigned_technician or supervisor from site
+    define can_assign: supervisor from site
+    define can_simulate: assigned_technician or supervisor from site or warehouse from site
+    define can_propose_complete: assigned_technician
+    define can_decide: supervisor from site
+    define can_reconcile: supervisor from site or finance from site
+    define can_attach: assigned_technician or supervisor from site
+    define can_download_evidence: assigned_technician or supervisor from site or finance from site or auditor from site
+
+type source
+  relations
+    define tenant: [tenant]
+    define can_view_health: data_steward from tenant or platform_ops from tenant or auditor from tenant
+    define can_run: data_steward from tenant

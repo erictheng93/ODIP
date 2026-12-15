@@ -1,0 +1,16 @@
+{
+  "name": "pltr",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "generate": "go tool oapi-codegen -generate types,std-http,skip-prune -package api -o contracts/api.gen.go contracts/openapi.yaml && openapi-typescript contracts/openapi.yaml -o apps/console/api.gen.ts",
+    "contracts": "redocly lint contracts/openapi.yaml --format=stylish && npm run generate && tsc --noEmit --strict --target es2022 --moduleResolution node apps/console/contract.test.ts",
+    "test": "go build ./... && go vet ./... && go test ./...",
+    "reset": "node infra/reset.mjs"
+  },
+  "devDependencies": {
+    "@redocly/cli": "1.34.5",
+    "openapi-typescript": "7.8.0",
+    "typescript": "5.8.3"
+  }
+}

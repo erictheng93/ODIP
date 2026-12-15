@@ -1,0 +1,25 @@
+name: pltr-s0
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: localonly
+      POSTGRES_DB: ops
+    ports: ["127.0.0.1:25432:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres", "-d", "ops"]
+      interval: 2s
+      retries: 30
+  fga:
+    image: openfga/openfga:v1.8.16
+    command: run
+    ports: ["127.0.0.1:28080:8080"]
+  storage:
+    image: chrislusf/seaweedfs:3.85
+    command: server -s3 -dir=/data -ip=storage -ip.bind=0.0.0.0 -volume.max=10 -master.volumePreallocate=false
+    ports: ["127.0.0.1:29000:8333"]
+    tmpfs: [/data]
+  simulator:
+    build: .local
+    ports: ["127.0.0.1:28090:8090"]
