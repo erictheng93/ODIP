@@ -1,6 +1,31 @@
 # 即時營運戰情室
 
-批次 1 涵蓋 [S0 A 組](docs/Operations-Phases.md)。批次 2 加入領域規則與假 ERP 的整件數量轉換。產品 API、worker、Nuxt 與真實 ERP 串接留待後續批次。
+批次 1 涵蓋 [S0 A 組](docs/Operations-Phases.md)。批次 2 加入領域規則，批次 3 加入合成來源管線與 PostgreSQL 投影。產品 API、worker、Nuxt 與真實 ERP 串接留待後續批次。
+
+## 批次 3 管線與投影
+
+完成下方首次準備後，依序執行。重設會清空本專案的暫存資料。請在假 ERP 呼叫次數仍為零時執行管線測試。
+
+```sh
+npm run reset
+npm run pipeline
+```
+
+單獨執行 `go test ./...` 只跑不依賴服務的測試。`npm run pipeline` 會開啟整合測試，使用實際 PostgreSQL、SeaweedFS 和假 ERP 的唯讀狀態。每案建立獨立租戶，輸出租戶 UUID 供查核。案例資料保留到下次重設。管線角色 `ops_pipeline` 只在本機測資建立，沒有超級使用者或略過 RLS 的權限。
+
+| 稽核 | 測試 | 核對內容 |
+|---|---|---|
+| S1-5、S1-7 | TestT05 | 一萬筆基線、12 事件、10 個異動鍵、10,003 有效物件。比較增量、獨立全量、原租戶重建的業務 SHA-256，檢查舊值、重送與 ERP 呼叫數 |
+| S1-6 | TestT06、TestPublishRollback | 第三頁失敗、manifest PUT 失敗、資料庫投影失敗。保存失敗紀錄，重用已落地分頁，前版持續可讀 |
+| S1-6 | TestT07、TestT09 | 同來源租約、重疊窗口、逆序版本、缺欄、null、明確清空、同版矛盾及空全量 |
+| S1-8 | TestT13 | 10:30、10:31、缺期限、同快照唯一鍵與舊快照回讀 |
+| S1-9 | TestT15 | ERP 覆蓋停滯 180 與 181 秒，完工因 `stale_source` 停用，成功空增量後解除，班表水位不變 |
+
+`internal/projection.Pipeline.Run` 接受固定上下界及按頁讀取的 JSONL。合成資料用單調版本排序，站點與工單號共同識別工單。部分事件省略欄位即保留原值，期限清空使用 `{"clear":true}`，語意未定的 null 會隔離。刪除需明確墓碑。拒絕缺少既有有效鍵的全量。班表僅接收覆蓋心跳。相同 run 是不可變批次，修正來源資料後請使用新 run。
+
+原始分頁及 Parquet 分片按內容雜湊存於本機 `evidence` 桶。驗證後才寫 manifest。從 `dataset_version.manifest_key` 與 `parent_version` 可追溯分片與基線。`source_attempt` 保留每次成功或失敗，`base_history` 保留來源版本，`object_current.provenance` 記錄欄位來源。發佈交易一次更新投影、版本、水位與 outbox。掃描鍵數是增量查詢的相異鍵數，業務雜湊比對另讀全量。
+
+`Pipeline.Snapshot` 在讀取時用同一資料庫快照計算並保存卡片與明細鍵集合。`SnapshotMetrics` 可用快照 ID 回讀。此層的完工動作只表示來源時效條件，實際權限與畫面驗收在批次 4。
 
 ## 批次 2 領域規則
 

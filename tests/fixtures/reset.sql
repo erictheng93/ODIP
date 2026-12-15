@@ -1,4 +1,11 @@
 begin;
+-- 僅用於本機合成資料。應用連線不得沿用 migration 擁有者。
+create role ops_pipeline login password 'localonly' nosuperuser nobypassrls;
+grant usage on schema public to ops_pipeline;
+grant select, insert, update on source_run, active_release, object_current to ops_pipeline;
+grant select, insert on source_attempt, dataset_version, base_history, identity_map,
+  metric_snapshot, outbox to ops_pipeline;
+grant select on action_request, receipt, stock_bucket, reservation to ops_pipeline;
 set local timezone = 'Asia/Taipei';
 insert into object_current
   (tenant_id, object_type, object_id, display_key, site_id, status, due_at,
@@ -7,7 +14,7 @@ select md5(org)::uuid, 'work_order', md5(org || site || 'W-1001')::uuid,
   'W-1001', md5(org || site)::uuid, 'in_progress', '2026-12-15 10:30+08',
   17, '41', 1, jsonb_build_object('tenant',org,'site',site) ||
   case when org='demo' and site='A' then
-    '{"technician":"T7","occupied":true,"tracker":"U1","demand_ea":"2","pack_ea":"10","sku":"P1"}'::jsonb
+    '{"technician":"T7","occupied":true,"tracker":"U1","demand_ea":"2","pack_ea":"10","sku":"P1","lot":"B01"}'::jsonb
     else '{}'::jsonb end, '2026-12-15 09:50+08'
 from (values ('demo','A'),('demo','B'),('other','A')) as fixture(org,site);
 

@@ -20,12 +20,12 @@ const goose='.tools/goose'+exe
 run('go',['build','-tags','no_clickhouse no_mssql no_mysql no_sqlite3 no_ydb no_vertica no_libsql','-o',goose,'github.com/pressly/goose/v3/cmd/goose'])
 compose('build','simulator')
 compose('up','-d','--force-recreate','--renew-anon-volumes','--wait')
-function migrate(direction){
-  run(goose,['-dir','db/migrations','postgres','postgres://postgres:localonly@127.0.0.1:25432/ops?sslmode=disable',direction])
+function migrate(...args){
+  run(goose,['-dir','db/migrations','postgres','postgres://postgres:localonly@127.0.0.1:25432/ops?sslmode=disable',...args])
 }
 assert.equal(db("select count(*) from pg_tables where schemaname='public'"),'0')
 migrate('up')
-migrate('down')
+migrate('down-to','0')
 assert.equal(db("select count(*) from pg_tables where schemaname='public' and tablename <> 'goose_db_version'"),'0')
 migrate('up')
 db(readFileSync('tests/fixtures/reset.sql'))

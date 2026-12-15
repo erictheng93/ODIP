@@ -23,6 +23,7 @@ jobs:
       - run: go test -race ./...
       - run: go install github.com/openfga/cli/cmd/fga@v0.6.5
       - run: npm run reset
+      - run: npm run pipeline
       - run: node tests/simulator.mjs
       - if: always()
         run: docker compose down
