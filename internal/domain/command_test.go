@@ -70,7 +70,11 @@ func TestCommandNeverRegresses(t *testing.T) {
 }
 
 func TestCommandBlockingAndLookup(t *testing.T) {
-	c := Command{State: Queued, Version: 1, BlockedReason: "conflict"}
+	c := Command{State: Submitted, Version: 1, BlockedReason: "conflict"}
+	if next, ok := c.Advance(c.Version, Approve); ok || next != c {
+		t.Fatalf("blocked approval: got %+v, ok=%v; want unchanged %+v, ok=false", next, ok, c)
+	}
+	c.State = Queued
 	if next, ok := c.Advance(1, Claim); ok || next != c {
 		t.Fatal(next)
 	}
