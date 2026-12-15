@@ -81,6 +81,47 @@ func baseline(t *testing.T, p Pipeline) {
 	run(t, p, batch("v1", 1, order(1)))
 }
 
+func TestRejectedBeforeLanding(t *testing.T) {
+	for _, tc := range []struct {
+		run, reason, wantVersion string
+		through                  int64
+	}{
+		{"cursor-gap", "cursor or coverage regression/gap", "v1", 3},
+		{"missing-baseline", "missing full baseline", "", 1},
+	} {
+		t.Run(tc.run, func(t *testing.T) {
+			p := fixture(t)
+			if tc.wantVersion != "" {
+				baseline(t, p)
+			}
+			b := batch(tc.run, tc.through)
+			b.Mode = "delta"
+			b.Fetch = func(context.Context, int) ([]byte, error) {
+				t.Fatal("unexpected fetch before validation")
+				return nil, nil
+			}
+			_, err := p.Run(t.Context(), b)
+			var rejected invalid
+			if !errors.As(err, &rejected) || rejected.reason != tc.reason {
+				t.Fatalf("expected %q, got %v", tc.reason, err)
+			}
+
+			var state, detail, version string
+			var finished, emptyInputs bool
+			var attempts int
+			query(t, p, `select r.state, coalesce(r.error,''), r.finished_at is not null,
+  count(a.attempt), coalesce(bool_and(a.inputs='[]'::jsonb and a.state='quarantined'),false),
+  coalesce((select version from active_release where dataset='work_orders'),'')
+from source_run r left join source_attempt a using (tenant_id,source_id,run_id)
+where r.source_id='erp' and r.mode='delta'
+group by r.tenant_id,r.source_id,r.run_id`, &state, &detail, &finished, &attempts, &emptyInputs, &version)
+			if state != "quarantined" || detail != tc.reason || !finished || attempts != 1 || !emptyInputs || version != tc.wantVersion {
+				t.Fatalf("state=%s error=%q finished=%t attempts=%d emptyInputs=%t version=%q", state, detail, finished, attempts, emptyInputs, version)
+			}
+		})
+	}
+}
+
 func TestT09(t *testing.T) {
 	p := fixture(t)
 	baseline(t, p)

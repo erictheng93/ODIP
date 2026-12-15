@@ -174,7 +174,7 @@ func finish(ctx context.Context, tx pgx.Tx, source string, m Manifest, state, de
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `insert into source_attempt(tenant_id,source_id,run_id,state,detail,inputs) values($1,$2,$3,$4,$5,$6)`, m.Tenant, source, m.Run, state, detail, m.Inputs)
+	_, err = tx.Exec(ctx, `insert into source_attempt(tenant_id,source_id,run_id,state,detail,inputs) values($1,$2,$3,$4,$5,coalesce($6,'[]'::jsonb))`, m.Tenant, source, m.Run, state, detail, m.Inputs)
 	return err
 }
 
