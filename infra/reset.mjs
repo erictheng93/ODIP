@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { setTimeout as sleep } from 'node:timers/promises'
+import { ready } from './ready.mjs'
 
 function run(bin,args,options={}) {
   return execFileSync(bin,args,{encoding:'utf8',stdio:['pipe','pipe','inherit'],...options}).trim()
@@ -32,13 +32,6 @@ db(readFileSync('tests/fixtures/reset.sql'))
 assert.equal(db("select count(*) from object_current where display_key='W-1001' and revision=17 and base_version='41' and due_at='2026-12-15 10:30+08'"),'3')
 assert.equal(db("select (on_hand-base_qty)::int from stock_bucket join reservation using(tenant_id,bucket_id)"),'7')
 
-async function ready(url){
-  for(let i=0;i<180;i++){
-    try { if((await fetch(url,{signal:AbortSignal.timeout(2000)})).ok)return } catch {}
-    await sleep(500)
-  }
-  throw Error(url+' unavailable')
-}
 await ready('http://127.0.0.1:29000/')
 const s3=(path,...args)=>run('curl',['-fsS','http://127.0.0.1:29000/evidence'+path,...args])
 s3('','-X','PUT')
