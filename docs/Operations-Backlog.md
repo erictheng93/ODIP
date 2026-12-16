@@ -69,6 +69,7 @@
 | 16 | 讀取端點加三層權限：RLS、OpenFGA、政策層遮罩 | S1-12、S1-13 |
 | 17 | SSE：提交順序游標、補送、reset、只送識別與版本 | S1-10、S1-11 |
 | 18 | Nuxt：總覽、明細、物件詳情、資料健康、大螢幕 | S1-14 至 S1-17 |
+| 18a | 發佈時內容未變的物件不更新、不加 revision（`internal/projection/publish.go` 的 `object_current` upsert 加「有差異才更新」條件） | S1-18 |
 
 ### 批次 5　協作與試算　→ 稽核 S3
 
