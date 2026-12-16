@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現況
 
-「即時營運戰情室」（第一個業務是維修工單；2026-12-16 起方向改為通用平台，見 Readiness D11–D13 與 Backlog 批次 8–10）。批次 1（骨架）、批次 2（`internal/domain`）、批次 3（`internal/projection`）皆已稽核通過，結果在 `docs/audits/`。批次 4（唯讀 API、SSE、Nuxt 畫面，分支 `feat/batch-4-console`）已實作，這一批由 Claude 實作、使用者另找人獨立稽核。尚無寫入端點與 worker。下一批是批次 5（協作與試算）。
+「即時營運戰情室」（第一個業務是維修工單；2026-12-16 起方向改為通用平台，見 Readiness D11–D13 與 Backlog 批次 8–10）。批次 1（骨架）、批次 2（`internal/domain`）、批次 3（`internal/projection`）皆已稽核通過，結果在 `docs/audits/`。批次 4（唯讀 API、SSE、Nuxt 畫面，分支 `feat/batch-4-console`）已實作並於 2026-12-16 稽核通過（對象 `7bfed35`，已併入 `main` 為 `97f7445`，見 `docs/audits/批次4.md`；這一批由另一個 Claude 工作階段實作）。S1 全部標準已通過，待簽核。批次 5 前要處理該報告 §06 的四項。尚無寫入端點與 worker。下一批是批次 5（協作與試算）。
 
 分支 `feat/explorer`（不屬於任何批次，未稽核）加了 Ontology、Object、Action 三個唯讀 Explorer 頁面與對應端點，是通用平台的第一步。批次 5–7 照原計畫進行，每個寫入端點通過稽核後才在 Action Explorer 開放（D12）。讓非工程人員定義類型、來源、動作的護欄（D13）尚未簽核，批次 9 之前不得動工。Explorer 的可見性規則待資安簽核，見 Authz §02。
 
