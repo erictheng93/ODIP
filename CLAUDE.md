@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現況
 
-「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過。批次 3（`internal/projection` 管線與投影，commit `be35599`）稽核通過，留一項必修缺陷（落地前被拒的執行沒有失敗紀錄）。下一批是批次 4（唯讀 API、串流、畫面）。`npm run pipeline` 跑整合測試，須緊接在 `npm run reset` 之後。
+「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過。批次 3（`internal/projection` 管線與投影，commit `be35599`，缺陷修復 `1ed205e`）稽核通過，無待修項目。下一批是批次 4（唯讀 API、串流、畫面）。`npm run pipeline` 跑整合測試，須緊接在 `npm run reset` 之後。
 
 ## 指令
 
