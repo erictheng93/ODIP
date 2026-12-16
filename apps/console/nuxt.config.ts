@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   telemetry: false,
   devtools: { enabled: false },
   css: ['~/assets/main.css'],
-  app: { head: { htmlAttrs: { lang: 'zh-Hant-TW' }, title: '戰情室' } },
+  app: { head: { htmlAttrs: { lang: 'zh-Hant-TW' }, title: 'Operational Decision Intelligence Platform' } },
   // NUXT_API_ORIGIN、NUXT_API_TOKEN：本機把 /ops/v1 轉送到 Go API，並代送開發用 bearer token。
   runtimeConfig: { apiOrigin: '', apiToken: '' },
 })

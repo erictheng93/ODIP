@@ -12,7 +12,7 @@ load()
   <main class="wall">
     <p v-if="mode === 'offline' && shownAt" class="wall-offline" role="alert">畫面停在 <AppTime :at="shownAt" seconds /></p>
     <header class="wall-head">
-      <h1>戰情室</h1>
+      <h1>Operational Decision Intelligence Platform</h1>
       <LiveMode />
     </header>
     <p v-if="error && noAccess(error)" class="wall-msg" data-empty="noaccess">找不到這個項目</p>
