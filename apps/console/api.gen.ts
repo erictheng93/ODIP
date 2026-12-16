@@ -395,6 +395,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ontology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 物件類型、連結類型與動作類型的定義。Explorer 畫面完全依此產生，前端不寫死任何類型
+         * @description 定義對所有登入者相同；count 是呼叫者看得到的物件數，無法計數時為 null。
+         */
+        get: operations["getOntology"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/objects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 依類型列出呼叫者看得到的物件
+         * @description 非工單物件的可見性繼承自工單：只有與呼叫者看得到的工單相連的物件才會出現。
+         *     未知的 type 回 404。依 display_key、id 排序。
+         *
+         */
+        get: operations["listObjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/objects/{type}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 單一物件的屬性與相連物件（一跳）
+         * @description 不存在與無權都回 404。links 只含呼叫者看得到的物件。
+         */
+        get: operations["getObject"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -728,6 +790,92 @@ export interface components {
             uploaded_by?: string;
             /** Format: date-time */
             uploaded_at?: string;
+        };
+        PropertyType: {
+            api_name: string;
+            display_name: string;
+            /** @enum {string} */
+            type: "string" | "decimal" | "integer" | "timestamp" | "boolean";
+            /**
+             * @description 需要對應授權才看得到值；無權時回 masked
+             * @enum {string}
+             */
+            sensitivity?: "pii" | "amount";
+        };
+        ObjectType: {
+            api_name: string;
+            display_name: string;
+            /** @description 作為 display_key 的屬性 */
+            primary_key: string;
+            description: string;
+            /** @description 呼叫者看得到的物件數；null 表示未知，不是 0 */
+            count?: number | null;
+            properties: components["schemas"]["PropertyType"][];
+        };
+        LinkTypeDef: {
+            api_name: string;
+            display_name: string;
+            /** @description 來源物件類型 */
+            from: string;
+            /** @description 目標物件類型 */
+            to: string;
+        };
+        ActionParameter: {
+            api_name: string;
+            type: string;
+            required: boolean;
+            description: string;
+        };
+        ActionType: {
+            api_name: string;
+            display_name: string;
+            description: string;
+            object_type: string;
+            /**
+             * @description planned 表示寫入端點尚未實作，不可執行
+             * @enum {string}
+             */
+            status: "active" | "planned";
+            writes_erp?: boolean;
+            parameters: components["schemas"]["ActionParameter"][];
+        };
+        Ontology: {
+            object_types: components["schemas"]["ObjectType"][];
+            link_types: components["schemas"]["LinkTypeDef"][];
+            action_types: components["schemas"]["ActionType"][];
+        };
+        ObjectRef: {
+            type: string;
+            id: string;
+            display_key: string;
+        };
+        ObjectSummary: {
+            type: string;
+            id: string;
+            display_key: string;
+            revision?: number | null;
+            /** @description 屬性名 → 值的字串形式（數量為十進位字串、時間為 RFC 3339）。未知為 null */
+            properties: {
+                [key: string]: string | null;
+            };
+            /** @description 因權限被遮罩的屬性名，其值為 null */
+            masked?: string[];
+        };
+        ObjectLink: {
+            link_type: string;
+            /** @enum {string} */
+            direction: "out" | "in";
+            object: components["schemas"]["ObjectRef"];
+        };
+        ObjectDetail: {
+            type: string;
+            id: string;
+            display_key: string;
+            revision?: number | null;
+            properties: {
+                [key: string]: components["schemas"]["FieldValue"];
+            };
+            links: components["schemas"]["ObjectLink"][];
         };
         /** @description 失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
          *     object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
@@ -1470,6 +1618,84 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getOntology: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 類型定義 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ontology"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listObjects: {
+        parameters: {
+            query: {
+                type: string;
+                /** @description 據點識別；省略時為所有可見據點 */
+                site?: string;
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 物件清單 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ObjectSummary"][];
+                        next_cursor?: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getObject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 屬性與連結 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObjectDetail"];
                 };
             };
             401: components["responses"]["Problem"];

@@ -12,8 +12,14 @@ const required = {
     'TestStreamPayloadHasNoFieldValues', 'TestStreamHeartbeatIsNamedEvent', 'TestStreamResume',
     'TestStreamExpiredCursorGetsReset', 'TestStreamAuthorizationPerEvent', 'TestStreamRevocationStopsNextEvent',
     'TestStreamFailsClosedAndLosesNothing', 'TestStreamOverflowResets', 'TestStreamReleasesResourcesOnDisconnect',
+    'TestExplorerM1SeesTheOrderAndEverythingLinkedToIt', 'TestExplorerTechnicianSeesOnlyWhatDerivesFromTheAssignedOrder',
+    'TestExplorerAuditorGetsTechnicianMaskedAndHidden', 'TestExplorerWallboardGetsNothingItCouldNotGetBefore',
+    'TestExplorerOtherTenantAndOtherSiteCannotSee', 'TestExplorerRejectsUnknownTypesAndBadInput',
+    'TestExplorerOntologyCountsEqualListLengths', 'TestExplorerNeverExposesStorageKey',
+    'TestExplorerFailsClosedWhenAuthorizationDown',
   ],
-  'pltr/internal/app': ['TestResolveHidesUnauthorizedAsNotFound', 'TestApplyFieldPolicy', 'TestAvailability'],
+  'pltr/internal/app': ['TestResolveHidesUnauthorizedAsNotFound', 'TestApplyFieldPolicy', 'TestAvailability',
+    'TestOntologySensitivityMatchesPolicy', 'TestOntologyIsConsistent', 'TestSummaryKeepsUnknownAndMaskedApart', 'TestTechnicianIDIsStablePerTenant'],
   'pltr/cmd/api': ['TestRefusesToStartWithoutAuthenticator'],
 }
 

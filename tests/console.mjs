@@ -192,7 +192,7 @@ const cases = {
     const page = await open()
     await page.locator('[data-row="W-1001"]').waitFor()
     const seen = []
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 40; i++) {
       await page.keyboard.press('Tab')
       const at = await page.evaluate(() => {
         const el = document.activeElement
@@ -230,6 +230,56 @@ const cases = {
     assert.equal(await page.getByRole('link', { name: '資料健康' }).count(), 0)
     await page.goto(base + '/sources')
     await page.locator('[data-empty="noaccess"]').waitFor()
+  },
+
+  async 'Explorer：類型、物件與動作全部由定義產生，遮罩與無權不外洩'() {
+    // Ontology：六種類型，物件數與清單一致
+    const page = await open('/ontology')
+    await page.locator('[data-type="invoice_draft"]').waitFor()
+    assert.equal(await page.locator('tbody [data-type]').count(), 6)
+    assert.match(await page.locator('[data-type="work_order"]').innerText(), /工單[\s\S]*13/)
+    await shot(page, 'ontology')
+    await page.getByRole('tab', { name: '動作類型' }).click()
+    assert.equal(await page.locator('tbody tr').count(), 5)
+    // Object Explorer：左欄筆數 = 表格列數；從工單走連結到倉料批再走回來
+    await page.goto(base + '/objects?type=work_order')
+    await page.locator('[data-object-row="W-1001"]').waitFor()
+    assert.equal(await page.locator('[data-object-row]').count(), Number(await page.locator('nav [data-type="work_order"] .pill').innerText()))
+    await shot(page, 'objects')
+    await page.locator('[data-object-row="W-1001"] a').click()
+    await page.locator('[data-link="consumes"] a').click()
+    await page.locator('[data-field="on_hand"]').waitFor()
+    assert.match(await page.locator('[data-object]').innerText(), /倉料批[\s\S]*A-P1-B01[\s\S]*帳面量\s*10[\s\S]*已保留\s*3/)
+    assert.match(await page.locator('[data-link="consumes"]').innerText(), /工單 W-1001/)
+    await shot(page, 'object-detail')
+    // 沒有資料的類型顯示空狀態，不是錯誤
+    await page.goto(base + '/objects?type=invoice_draft')
+    await page.locator('[data-empty="none"]').waitFor()
+    // 不存在的物件與未知類型都是同一句「找不到」
+    await page.goto(base + '/objects?type=stock_bucket&id=nope')
+    await page.locator('[data-empty="noaccess"]').waitFor()
+    await page.goto(base + '/objects?type=nope')
+    await page.locator('[data-empty="noaccess"]').waitFor()
+    // 稽核：技師欄遮罩，技師物件一個都看不到
+    await mock({ set: { role: 'auditor' } })
+    await page.goto(base + '/objects?type=work_order')
+    assert.match(await page.locator('[data-object-row="W-1001"]').innerText(), /已遮罩/)
+    assert.doesNotMatch(await page.locator('main').innerText(), /T7|T3/)
+    assert.equal(await page.locator('nav [data-type="technician"] .pill').innerText(), '0')
+    // Action Explorer：五個動作，全部尚未開放，表單不可操作
+    await mock({ reset: true })
+    await page.goto(base + '/actions#complete')
+    await page.locator('[data-action="complete"][open]').waitFor()
+    assert.equal(await page.locator('[data-action]').count(), 5)
+    assert.match(await page.locator('[data-action="complete"]').innerText(), /尚未開放[\s\S]*會寫入 ERP[\s\S]*6 個參數/)
+    assert.equal(await page.locator('[data-action="complete"] :is(input, button):enabled').count(), 0)
+    await shot(page, 'actions')
+    // 大螢幕身分：側邊欄沒有 Explorer，直接進網址也只看到「找不到」
+    await mock({ set: { role: 'wallboard' } })
+    await page.goto(base + '/objects?type=work_order')
+    await page.locator('[data-empty="none"], [data-empty="noaccess"]').first().waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Object Explorer' }).count(), 0)
+    assert.equal(await page.locator('[data-object-row]').count(), 0)
   },
 }
 

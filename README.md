@@ -114,6 +114,24 @@ Set-Mock '{"reset":true}'                 # 回到 09:50 基準
 
 畫面尚未提供、留待後續批次的部分：班別切換（沒有班別資料）、耗料的帳面與可用量、欄位原值、資料健康的重跑、異常佇列與對帳中心。物件詳情的耗料、證據、時間軸後端尚未回傳，畫面顯示「未知，伺服器尚未提供」。正式登入（OIDC）未定，瀏覽器的 EventSource 不能帶 Authorization 標頭，正式環境需要 cookie 工作階段或等效機制。
 
+## Explorer（分支 `feat/explorer`，不屬於批次 4）
+
+畫面外形參考 Foundry 類主控台：總覽改成卡片格線加快捷操作，另有三頁。
+
+| 頁面 | 路徑 | 資料來源 |
+|---|---|---|
+| Ontology Explorer | `/ontology` | `GET /ontology`：物件類型、連結類型、動作類型 |
+| Object Explorer | `/objects?type=…&id=…` | `GET /objects`、`GET /objects/{type}/{id}` |
+| Action Explorer | `/actions` | `GET /ontology` 的動作類型 |
+
+- 前端不寫死任何類型，欄位、左欄與連結名稱都依 `GET /ontology` 產生。後端的定義集中在 `internal/app/ontology.go`。
+- 目前只有工單存在 `object_current`。技師、據點、倉料批、證據是讀取時由可見工單推導的（`internal/app/explore.go`），發票草稿沒有資料來源。之後應由管線投影進 `object_current` 與 `object_link`。
+- 可見性規則見 `docs/Operations-Authz.md` §02，待資安簽核。
+- 動作全部標為尚未開放：表單只呈現參數，不能送出，寫入端點在批次 5 至 7。
+- 這個方向與 PRD §01 有衝突，見 `docs/Operations-Readiness.md` 的 D11。
+
+測試：`npm run api` 含 `TestExplorer…` 各案；`npm run console:test` 與 `npm run console:api` 各有一案 Explorer。跑瀏覽器測試前要先停掉自己開的 `npm run console`，Nuxt 不允許同一目錄同時跑兩個開發伺服器。
+
 ## 批次 3 管線與投影
 
 完成下方首次準備後，依序執行。重設會清空本專案的暫存資料。請在假 ERP 呼叫次數仍為零時執行管線測試。

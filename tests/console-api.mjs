@@ -91,6 +91,28 @@ try {
         assert.ok(!me.sites.some(s => s.id === 'a58313c7-4218-421b-f932-f8e6f2b3462e'), `${user} 的據點清單出現 demo A`)
       }
     },
+    async 'Explorer 接真實 API：物件、連結、遮罩與無權'() {
+      const page = await as('M1', '/objects?type=work_order')
+      await page.locator('[data-object-row="W-1001"] a').click()
+      await page.locator('[data-link="consumes"] a').click()
+      await page.locator('[data-field="on_hand"]').waitFor()
+      assert.match(await page.locator('[data-object]').innerText(), /A-P1-B01[\s\S]*帳面量\s*10\s[\s\S]*已預留量\s*3/)
+      await shot(page, 'api-object-detail')
+      await page.goto(base + '/ontology')
+      await page.locator('[data-type="invoice_draft"]').waitFor()
+      assert.equal(await page.locator('tbody [data-type]').count(), 6)
+      await shot(page, 'api-ontology')
+      // 稽核：技師欄遮罩，技師物件一個都看不到
+      const auditor = await as('auditor', '/objects?type=work_order')
+      assert.match(await auditor.locator('[data-object-row="W-1001"]').first().innerText(), /已遮罩/)
+      assert.equal(await auditor.locator('nav [data-type="technician"] .pill').innerText(), '0')
+      // B 據點主管直接開 A 據點的倉料批、大螢幕開清單：都只看到「找不到」
+      const other = await as('MB', '/objects?type=stock_bucket&id=26246a69-bc2c-383f-03f4-6bda319b201a')
+      await other.locator('[data-empty="noaccess"]').waitFor()
+      const wall = await as('wall', '/objects?type=work_order')
+      await wall.locator('[data-empty="noaccess"]').waitFor()
+      assert.equal(await wall.locator('[data-object-row]').count(), 0)
+    },
     async 'S1-17 來源異動後兩個瀏覽器經真實串流同步，無權者收不到'() {
       const [a, b, other] = [await as('M1'), await as('M2'), await as('MB')]
       for (const p of [a, b, other]) await p.locator('[data-mode="live"]').waitFor()

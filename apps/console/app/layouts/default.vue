@@ -25,7 +25,15 @@ const { shownAt } = useLive()
         <h2>戰情室</h2>
         <NuxtLink to="/">總覽</NuxtLink>
         <NuxtLink v-if="site" :to="{ path: '/wallboard', query: { site } }">唯讀大螢幕</NuxtLink>
-        <template v-if="me?.can_view_sources">
+        <template v-if="me?.sites.some(s => s.can_list_work_orders)">
+          <h2>資料</h2>
+          <NuxtLink to="/ontology">Ontology</NuxtLink>
+          <NuxtLink to="/objects">Object Explorer</NuxtLink>
+          <NuxtLink v-if="me.can_view_sources" to="/sources">資料健康</NuxtLink>
+          <h2>建置</h2>
+          <NuxtLink to="/actions">Action Explorer</NuxtLink>
+        </template>
+        <template v-else-if="me?.can_view_sources">
           <h2>資料</h2>
           <NuxtLink to="/sources">資料健康</NuxtLink>
         </template>
