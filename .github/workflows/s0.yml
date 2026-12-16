@@ -24,6 +24,11 @@ jobs:
       - run: go install github.com/openfga/cli/cmd/fga@v0.6.5
       - run: npm run reset
       - run: npm run pipeline
+      - run: npm run api
       - run: node tests/simulator.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run console:test
+      - run: npm run reset
+      - run: npm run console:api
       - if: always()
         run: docker compose down

@@ -157,7 +157,9 @@ func clean(events []Event, prior map[string]record, m *Manifest) ([]record, erro
 				m.Counts.Duplicates++
 				continue
 			}
-			r = old
+			// 全量重發同版同內容：不重寫、不算異動，物件 revision 與事件都不動（S1-18）。
+			last = id
+			continue
 		}
 		if last != id {
 			m.Counts.Changed++

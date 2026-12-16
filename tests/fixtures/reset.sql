@@ -6,6 +6,8 @@ grant select, insert, update on source_run, active_release, object_current to op
 grant select, insert on source_attempt, dataset_version, base_history, identity_map,
   metric_snapshot, outbox to ops_pipeline;
 grant select on action_request, receipt, stock_bucket, reservation to ops_pipeline;
+-- API 讀取角色由 migration 00003 建立，密碼只在本機測資設定。
+alter role ops_api password 'localonly';
 set local timezone = 'Asia/Taipei';
 insert into object_current
   (tenant_id, object_type, object_id, display_key, site_id, status, due_at,

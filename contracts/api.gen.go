@@ -380,6 +380,23 @@ type Link struct {
 // LinkType defines model for Link.Type.
 type LinkType string
 
+// Me defines model for Me.
+type Me struct {
+	CanViewSources bool `json:"can_view_sources"`
+
+	// Sites 至少可看總覽的據點
+	Sites []struct {
+		CanListWorkOrders bool `json:"can_list_work_orders"`
+
+		// Id 可作為 dashboard 的 site 參數
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"sites"`
+
+	// User 顯示用的使用者代號
+	User string `json:"user"`
+}
+
 // NullableDecimal defines model for NullableDecimal.
 type NullableDecimal = string
 
@@ -490,13 +507,14 @@ type StaleSource struct {
 	ThresholdSeconds int       `json:"threshold_seconds"`
 }
 
-// StreamEvent defines model for StreamEvent.
+// StreamEvent 失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
+// object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
 type StreamEvent struct {
 	EventId   string          `json:"event_id"`
 	Kind      StreamEventKind `json:"kind"`
-	ObjectId  string          `json:"object_id"`
+	ObjectId  *string         `json:"object_id"`
 	ReleaseId *string         `json:"release_id"`
-	Revision  int             `json:"revision"`
+	Revision  *int            `json:"revision"`
 }
 
 // StreamEventKind defines model for StreamEvent.Kind.
@@ -523,6 +541,7 @@ type VersionSet struct {
 type WorkOrderDetail struct {
 	AvailableActions []AvailableAction  `json:"available_actions"`
 	Consumptions     *[]ConsumptionLine `json:"consumptions,omitempty"`
+	DisplayKey       string             `json:"display_key"`
 	Evidence         *[]Attachment      `json:"evidence,omitempty"`
 
 	// Fields 鍵為欄位名。受限欄位 status 為 masked 且不含 value
@@ -545,15 +564,20 @@ type WorkOrderDetail_OpenAction struct {
 
 // WorkOrderSummary defines model for WorkOrderSummary.
 type WorkOrderSummary struct {
-	DueAt           *time.Time  `json:"due_at"`
-	Flags           *[]CardKind `json:"flags,omitempty"`
-	Id              string      `json:"id"`
-	OfficialStatus  string      `json:"official_status"`
-	RequestedStatus *string     `json:"requested_status"`
-	Revision        int         `json:"revision"`
-	Site            string      `json:"site"`
-	Technician      *string     `json:"technician"`
-	Tracker         *string     `json:"tracker"`
+	// DisplayKey 顯示編號，例如 W-1001
+	DisplayKey string      `json:"display_key"`
+	DueAt      *time.Time  `json:"due_at"`
+	Flags      *[]CardKind `json:"flags,omitempty"`
+	Id         string      `json:"id"`
+
+	// Masked 因權限被遮罩的欄位名。這些欄位的值為 null，前端顯示「已遮罩」而非「未知」
+	Masked          *[]string `json:"masked,omitempty"`
+	OfficialStatus  string    `json:"official_status"`
+	RequestedStatus *string   `json:"requested_status"`
+	Revision        int       `json:"revision"`
+	Site            string    `json:"site"`
+	Technician      *string   `json:"technician"`
+	Tracker         *string   `json:"tracker"`
 }
 
 // Cursor defines model for Cursor.
@@ -919,6 +943,9 @@ type ServerInterface interface {
 	// SSE 失效通知。只傳識別與版本，不傳欄位值
 	// (GET /events)
 	StreamEvents(w http.ResponseWriter, r *http.Request, params StreamEventsParams)
+	// 登入者與可見範圍。頂列的使用者與據點切換用；無權據點不出現
+	// (GET /me)
+	GetMe(w http.ResponseWriter, r *http.Request)
 	// 建置結果：水位、分片統計、隔離原因、版本與血緣
 	// (GET /runs/{id})
 	GetRun(w http.ResponseWriter, r *http.Request, id Id)
@@ -1841,6 +1868,26 @@ func (siw *ServerInterfaceWrapper) StreamEvents(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, OidcScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetRun operation middleware
 func (siw *ServerInterfaceWrapper) GetRun(w http.ResponseWriter, r *http.Request) {
 
@@ -2384,6 +2431,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("POST "+options.BaseURL+"/conflicts/{id}/resolve", wrapper.ResolveConflict)
 	m.HandleFunc("GET "+options.BaseURL+"/dashboard", wrapper.GetDashboard)
 	m.HandleFunc("GET "+options.BaseURL+"/events", wrapper.StreamEvents)
+	m.HandleFunc("GET "+options.BaseURL+"/me", wrapper.GetMe)
 	m.HandleFunc("GET "+options.BaseURL+"/runs/{id}", wrapper.GetRun)
 	m.HandleFunc("POST "+options.BaseURL+"/scenarios", wrapper.CreateScenario)
 	m.HandleFunc("GET "+options.BaseURL+"/sources", wrapper.ListSources)

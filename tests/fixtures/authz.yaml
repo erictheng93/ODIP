@@ -1,4 +1,8 @@
 [
+  {"user":"tenant:demo","relation":"tenant","object":"source:demo-erp"},
+  {"user":"tenant:demo","relation":"tenant","object":"source:demo-shift"},
+  {"user":"tenant:other","relation":"tenant","object":"source:other-erp"},
+  {"user":"tenant:other","relation":"tenant","object":"source:other-shift"},
   {"user":"tenant:demo","relation":"tenant","object":"site:demo-A"},
   {"user":"tenant:demo","relation":"tenant","object":"site:demo-B"},
   {"user":"tenant:other","relation":"tenant","object":"site:other-A"},
