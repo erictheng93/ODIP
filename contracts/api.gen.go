@@ -50,6 +50,12 @@ const (
 	ActionStateUnknown     ActionState = "unknown"
 )
 
+// Defines values for ActionTypeStatus.
+const (
+	Active  ActionTypeStatus = "active"
+	Planned ActionTypeStatus = "planned"
+)
+
 // Defines values for AttachmentScanStatus.
 const (
 	AttachmentScanStatusClean    AttachmentScanStatus = "clean"
@@ -111,6 +117,27 @@ const (
 	LinkTypeSite         LinkType = "site"
 	LinkTypeStockBucket  LinkType = "stock_bucket"
 	LinkTypeTechnician   LinkType = "technician"
+)
+
+// Defines values for ObjectLinkDirection.
+const (
+	In  ObjectLinkDirection = "in"
+	Out ObjectLinkDirection = "out"
+)
+
+// Defines values for PropertyTypeSensitivity.
+const (
+	Amount PropertyTypeSensitivity = "amount"
+	Pii    PropertyTypeSensitivity = "pii"
+)
+
+// Defines values for PropertyTypeType.
+const (
+	PropertyTypeTypeBoolean   PropertyTypeType = "boolean"
+	PropertyTypeTypeDecimal   PropertyTypeType = "decimal"
+	PropertyTypeTypeInteger   PropertyTypeType = "integer"
+	PropertyTypeTypeString    PropertyTypeType = "string"
+	PropertyTypeTypeTimestamp PropertyTypeType = "timestamp"
 )
 
 // Defines values for ReceiptVia.
@@ -238,8 +265,32 @@ type ActionAccepted struct {
 	TraceId         string      `json:"trace_id"`
 }
 
+// ActionParameter defines model for ActionParameter.
+type ActionParameter struct {
+	ApiName     string `json:"api_name"`
+	Description string `json:"description"`
+	Required    bool   `json:"required"`
+	Type        string `json:"type"`
+}
+
 // ActionState defines model for ActionState.
 type ActionState string
+
+// ActionType defines model for ActionType.
+type ActionType struct {
+	ApiName     string            `json:"api_name"`
+	Description string            `json:"description"`
+	DisplayName string            `json:"display_name"`
+	ObjectType  string            `json:"object_type"`
+	Parameters  []ActionParameter `json:"parameters"`
+
+	// Status planned 表示寫入端點尚未實作，不可執行
+	Status    ActionTypeStatus `json:"status"`
+	WritesErp *bool            `json:"writes_erp,omitempty"`
+}
+
+// ActionTypeStatus planned 表示寫入端點尚未實作，不可執行
+type ActionTypeStatus string
 
 // Alert defines model for Alert.
 type Alert struct {
@@ -380,6 +431,18 @@ type Link struct {
 // LinkType defines model for Link.Type.
 type LinkType string
 
+// LinkTypeDef defines model for LinkTypeDef.
+type LinkTypeDef struct {
+	ApiName     string `json:"api_name"`
+	DisplayName string `json:"display_name"`
+
+	// From 來源物件類型
+	From string `json:"from"`
+
+	// To 目標物件類型
+	To string `json:"to"`
+}
+
 // Me defines model for Me.
 type Me struct {
 	CanViewSources bool `json:"can_view_sources"`
@@ -400,6 +463,68 @@ type Me struct {
 // NullableDecimal defines model for NullableDecimal.
 type NullableDecimal = string
 
+// ObjectDetail defines model for ObjectDetail.
+type ObjectDetail struct {
+	DisplayKey string                `json:"display_key"`
+	Id         string                `json:"id"`
+	Links      []ObjectLink          `json:"links"`
+	Properties map[string]FieldValue `json:"properties"`
+	Revision   *int                  `json:"revision"`
+	Type       string                `json:"type"`
+}
+
+// ObjectLink defines model for ObjectLink.
+type ObjectLink struct {
+	Direction ObjectLinkDirection `json:"direction"`
+	LinkType  string              `json:"link_type"`
+	Object    ObjectRef           `json:"object"`
+}
+
+// ObjectLinkDirection defines model for ObjectLink.Direction.
+type ObjectLinkDirection string
+
+// ObjectRef defines model for ObjectRef.
+type ObjectRef struct {
+	DisplayKey string `json:"display_key"`
+	Id         string `json:"id"`
+	Type       string `json:"type"`
+}
+
+// ObjectSummary defines model for ObjectSummary.
+type ObjectSummary struct {
+	DisplayKey string `json:"display_key"`
+	Id         string `json:"id"`
+
+	// Masked 因權限被遮罩的屬性名，其值為 null
+	Masked *[]string `json:"masked,omitempty"`
+
+	// Properties 屬性名 → 值的字串形式（數量為十進位字串、時間為 RFC 3339）。未知為 null
+	Properties map[string]*string `json:"properties"`
+	Revision   *int               `json:"revision"`
+	Type       string             `json:"type"`
+}
+
+// ObjectType defines model for ObjectType.
+type ObjectType struct {
+	ApiName string `json:"api_name"`
+
+	// Count 呼叫者看得到的物件數；null 表示未知，不是 0
+	Count       *int   `json:"count"`
+	Description string `json:"description"`
+	DisplayName string `json:"display_name"`
+
+	// PrimaryKey 作為 display_key 的屬性
+	PrimaryKey string         `json:"primary_key"`
+	Properties []PropertyType `json:"properties"`
+}
+
+// Ontology defines model for Ontology.
+type Ontology struct {
+	ActionTypes []ActionType  `json:"action_types"`
+	LinkTypes   []LinkTypeDef `json:"link_types"`
+	ObjectTypes []ObjectType  `json:"object_types"`
+}
+
 // Problem defines model for Problem.
 type Problem struct {
 	// Code 穩定的機器可讀錯誤碼
@@ -417,6 +542,22 @@ type Problem struct {
 	TraceId   string `json:"trace_id"`
 	Type      string `json:"type"`
 }
+
+// PropertyType defines model for PropertyType.
+type PropertyType struct {
+	ApiName     string `json:"api_name"`
+	DisplayName string `json:"display_name"`
+
+	// Sensitivity 需要對應授權才看得到值；無權時回 masked
+	Sensitivity *PropertyTypeSensitivity `json:"sensitivity,omitempty"`
+	Type        PropertyTypeType         `json:"type"`
+}
+
+// PropertyTypeSensitivity 需要對應授權才看得到值；無權時回 masked
+type PropertyTypeSensitivity string
+
+// PropertyTypeType defines model for PropertyType.Type.
+type PropertyTypeType string
 
 // Receipt defines model for Receipt.
 type Receipt struct {
@@ -738,6 +879,16 @@ type StreamEventsParams struct {
 	LastEventID *string `json:"Last-Event-ID,omitempty"`
 }
 
+// ListObjectsParams defines parameters for ListObjects.
+type ListObjectsParams struct {
+	Type string `form:"type" json:"type"`
+
+	// Site 據點識別；省略時為所有可見據點
+	Site   *string `form:"site,omitempty" json:"site,omitempty"`
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CreateScenarioJSONBody defines parameters for CreateScenario.
 type CreateScenarioJSONBody struct {
 	Lines []ConsumptionLine `json:"lines"`
@@ -946,6 +1097,15 @@ type ServerInterface interface {
 	// 登入者與可見範圍。頂列的使用者與據點切換用；無權據點不出現
 	// (GET /me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// 依類型列出呼叫者看得到的物件
+	// (GET /objects)
+	ListObjects(w http.ResponseWriter, r *http.Request, params ListObjectsParams)
+	// 單一物件的屬性與相連物件（一跳）
+	// (GET /objects/{type}/{id})
+	GetObject(w http.ResponseWriter, r *http.Request, pType string, id Id)
+	// 物件類型、連結類型與動作類型的定義。Explorer 畫面完全依此產生，前端不寫死任何類型
+	// (GET /ontology)
+	GetOntology(w http.ResponseWriter, r *http.Request)
 	// 建置結果：水位、分片統計、隔離原因、版本與血緣
 	// (GET /runs/{id})
 	GetRun(w http.ResponseWriter, r *http.Request, id Id)
@@ -1888,6 +2048,130 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ListObjects operation middleware
+func (siw *ServerInterfaceWrapper) ListObjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, OidcScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListObjectsParams
+
+	// ------------- Required query parameter "type" -------------
+
+	if paramValue := r.URL.Query().Get("type"); paramValue != "" {
+
+	} else {
+		siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		return
+	}
+
+	err = runtime.BindQueryParameter("form", true, true, "type", r.URL.Query(), &params.Type)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "site" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "site", r.URL.Query(), &params.Site)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "site", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "cursor", r.URL.Query(), &params.Cursor)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", r.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListObjects(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetObject operation middleware
+func (siw *ServerInterfaceWrapper) GetObject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "type" -------------
+	var pType string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "type", r.PathValue("type"), &pType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, OidcScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetObject(w, r, pType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOntology operation middleware
+func (siw *ServerInterfaceWrapper) GetOntology(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, OidcScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOntology(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetRun operation middleware
 func (siw *ServerInterfaceWrapper) GetRun(w http.ResponseWriter, r *http.Request) {
 
@@ -2432,6 +2716,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc("GET "+options.BaseURL+"/dashboard", wrapper.GetDashboard)
 	m.HandleFunc("GET "+options.BaseURL+"/events", wrapper.StreamEvents)
 	m.HandleFunc("GET "+options.BaseURL+"/me", wrapper.GetMe)
+	m.HandleFunc("GET "+options.BaseURL+"/objects", wrapper.ListObjects)
+	m.HandleFunc("GET "+options.BaseURL+"/objects/{type}/{id}", wrapper.GetObject)
+	m.HandleFunc("GET "+options.BaseURL+"/ontology", wrapper.GetOntology)
 	m.HandleFunc("GET "+options.BaseURL+"/runs/{id}", wrapper.GetRun)
 	m.HandleFunc("POST "+options.BaseURL+"/scenarios", wrapper.CreateScenario)
 	m.HandleFunc("GET "+options.BaseURL+"/sources", wrapper.ListSources)

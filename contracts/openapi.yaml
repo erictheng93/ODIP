@@ -560,6 +560,66 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         default: {$ref: '#/components/responses/Problem'}
 
+  /ontology:
+    get:
+      operationId: getOntology
+      x-status: proposed
+      summary: 物件類型、連結類型與動作類型的定義。Explorer 畫面完全依此產生，前端不寫死任何類型
+      description: 定義對所有登入者相同；count 是呼叫者看得到的物件數，無法計數時為 null。
+      responses:
+        '200':
+          description: 類型定義
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ontology'}
+        '401': {$ref: '#/components/responses/Problem'}
+        default: {$ref: '#/components/responses/Problem'}
+
+  /objects:
+    get:
+      operationId: listObjects
+      x-status: proposed
+      summary: 依類型列出呼叫者看得到的物件
+      description: |
+        非工單物件的可見性繼承自工單：只有與呼叫者看得到的工單相連的物件才會出現。
+        未知的 type 回 404。依 display_key、id 排序。
+      parameters:
+        - {name: type, in: query, required: true, schema: {type: string}}
+        - {name: site, in: query, schema: {type: string}, description: 據點識別；省略時為所有可見據點}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: 物件清單
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: {type: array, items: {$ref: '#/components/schemas/ObjectSummary'}}
+                  next_cursor: {type: string, nullable: true}
+        '401': {$ref: '#/components/responses/Problem'}
+        default: {$ref: '#/components/responses/Problem'}
+
+  /objects/{type}/{id}:
+    get:
+      operationId: getObject
+      x-status: proposed
+      summary: 單一物件的屬性與相連物件（一跳）
+      description: 不存在與無權都回 404。links 只含呼叫者看得到的物件。
+      parameters:
+        - {name: type, in: path, required: true, schema: {type: string}}
+        - {$ref: '#/components/parameters/Id'}
+      responses:
+        '200':
+          description: 屬性與連結
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ObjectDetail'}
+        '401': {$ref: '#/components/responses/Problem'}
+        default: {$ref: '#/components/responses/Problem'}
+
   /events:
     get:
       operationId: streamEvents
@@ -998,6 +1058,107 @@ components:
         scan_status: {type: string, enum: [pending, clean, rejected]}
         uploaded_by: {type: string}
         uploaded_at: {type: string, format: date-time}
+
+    PropertyType:
+      type: object
+      required: [api_name, display_name, type]
+      properties:
+        api_name: {type: string}
+        display_name: {type: string}
+        type: {type: string, enum: [string, decimal, integer, timestamp, boolean]}
+        sensitivity: {type: string, enum: [pii, amount], description: 需要對應授權才看得到值；無權時回 masked}
+
+    ObjectType:
+      type: object
+      required: [api_name, display_name, primary_key, description, properties]
+      properties:
+        api_name: {type: string}
+        display_name: {type: string}
+        primary_key: {type: string, description: 作為 display_key 的屬性}
+        description: {type: string}
+        count: {type: integer, nullable: true, description: 呼叫者看得到的物件數；null 表示未知，不是 0}
+        properties: {type: array, items: {$ref: '#/components/schemas/PropertyType'}}
+
+    LinkTypeDef:
+      type: object
+      required: [api_name, display_name, from, to]
+      properties:
+        api_name: {type: string}
+        display_name: {type: string}
+        from: {type: string, description: 來源物件類型}
+        to: {type: string, description: 目標物件類型}
+
+    ActionParameter:
+      type: object
+      required: [api_name, type, required, description]
+      properties:
+        api_name: {type: string}
+        type: {type: string}
+        required: {type: boolean}
+        description: {type: string}
+
+    ActionType:
+      type: object
+      required: [api_name, display_name, description, object_type, status, parameters]
+      properties:
+        api_name: {type: string}
+        display_name: {type: string}
+        description: {type: string}
+        object_type: {type: string}
+        status: {type: string, enum: [active, planned], description: planned 表示寫入端點尚未實作，不可執行}
+        writes_erp: {type: boolean}
+        parameters: {type: array, items: {$ref: '#/components/schemas/ActionParameter'}}
+
+    Ontology:
+      type: object
+      required: [object_types, link_types, action_types]
+      properties:
+        object_types: {type: array, items: {$ref: '#/components/schemas/ObjectType'}}
+        link_types: {type: array, items: {$ref: '#/components/schemas/LinkTypeDef'}}
+        action_types: {type: array, items: {$ref: '#/components/schemas/ActionType'}}
+
+    ObjectRef:
+      type: object
+      required: [type, id, display_key]
+      properties:
+        type: {type: string}
+        id: {type: string}
+        display_key: {type: string}
+
+    ObjectSummary:
+      type: object
+      required: [type, id, display_key, properties]
+      properties:
+        type: {type: string}
+        id: {type: string}
+        display_key: {type: string}
+        revision: {type: integer, nullable: true}
+        properties:
+          type: object
+          additionalProperties: {type: string, nullable: true}
+          description: 屬性名 → 值的字串形式（數量為十進位字串、時間為 RFC 3339）。未知為 null
+        masked: {type: array, items: {type: string}, description: 因權限被遮罩的屬性名，其值為 null}
+
+    ObjectLink:
+      type: object
+      required: [link_type, direction, object]
+      properties:
+        link_type: {type: string}
+        direction: {type: string, enum: [out, in]}
+        object: {$ref: '#/components/schemas/ObjectRef'}
+
+    ObjectDetail:
+      type: object
+      required: [type, id, display_key, properties, links]
+      properties:
+        type: {type: string}
+        id: {type: string}
+        display_key: {type: string}
+        revision: {type: integer, nullable: true}
+        properties:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/FieldValue'}
+        links: {type: array, items: {$ref: '#/components/schemas/ObjectLink'}}
 
     StreamEvent:
       type: object

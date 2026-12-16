@@ -2,7 +2,7 @@
 import type { S } from '~/utils/format'
 
 // 一個欄位：正式值與待生效值分開顯示；展開可見來源、版本、規則與衝突。
-const props = defineProps<{ name: string, field: S['FieldValue'] }>()
+const props = defineProps<{ name: string, field: S['FieldValue'], label?: string }>()
 
 const LABEL: Record<string, string> = {
   status: '狀態', due_at: '期限', tracker: '追蹤人', technician: '技師', customer: '客戶',
@@ -22,7 +22,7 @@ const hasPending = computed(() => props.field.pending !== undefined && props.fie
 <template>
   <details class="field" :data-field="name" :data-status="field.status">
     <summary>
-      <span class="field-name">{{ LABEL[name] ?? name }}</span>
+      <span class="field-name">{{ label ?? LABEL[name] ?? name }}</span>
       <span class="field-value">
         <span v-if="field.status === 'masked'" class="masked">已遮罩</span>
         <span v-else-if="field.status === 'unknown'" class="unknown" :title="field.rule ?? '原因未提供'">未知</span>

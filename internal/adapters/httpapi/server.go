@@ -209,3 +209,33 @@ func (s *Server) GetRun(w http.ResponseWriter, r *http.Request, id api.Id) {
 	}
 	writeJSON(w, http.StatusOK, run)
 }
+
+func (s *Server) GetOntology(w http.ResponseWriter, r *http.Request) {
+	o, err := s.svc.Ontology(r.Context(), identity(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, o)
+}
+
+func (s *Server) ListObjects(w http.ResponseWriter, r *http.Request, p api.ListObjectsParams) {
+	items, next, err := s.svc.ListObjects(r.Context(), identity(r), p.Type, p.Site, p.Cursor, p.Limit)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Items      []api.ObjectSummary `json:"items"`
+		NextCursor *string             `json:"next_cursor"`
+	}{items, next})
+}
+
+func (s *Server) GetObject(w http.ResponseWriter, r *http.Request, pType string, id api.Id) {
+	d, err := s.svc.GetObject(r.Context(), identity(r), pType, id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, d)
+}

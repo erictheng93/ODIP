@@ -2,6 +2,7 @@
 // 回應形狀照 contracts/openapi.yaml；/me 是契約缺口，見 apps/console/README.md。
 import type { EventStream } from 'h3'
 import type { components } from '../../api.gen'
+import { explorerGet } from './explorer'
 
 type S = components['schemas']
 type Order = S['WorkOrderSummary']
@@ -131,6 +132,8 @@ export function mockGet(path: string, q: Record<string, any>) {
       can_view_sources: st.role === 'auditor',
     } }
   }
+  const ex = explorerGet(path, q, st.orders, st.role, iso(erpCovered()))
+  if (ex) return ex.body ? { status: 200, body: ex.body } : notFound()
   if (path === 'dashboard') return q.site && q.site !== 'A' ? notFound() : { status: 200, body: dashboard() }
   if (st.role === 'wallboard') return notFound()
   if (path === 'work-orders') {

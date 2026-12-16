@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1（骨架）、批次 2（`internal/domain`）、批次 3（`internal/projection`）皆已稽核通過，結果在 `docs/audits/`。批次 4（唯讀 API、SSE、Nuxt 畫面，分支 `feat/batch-4-console`）已實作，這一批由 Claude 實作、使用者另找人獨立稽核。尚無寫入端點與 worker。下一批是批次 5（協作與試算）。
 
+分支 `feat/explorer`（不屬於任何批次，未稽核）加了 Ontology、Object、Action 三個唯讀 Explorer 頁面與對應端點。產品負責人選擇往通用平台走，與 PRD §01 衝突，PRD 尚未改簽，見 Readiness 的 D11；可見性規則待資安簽核，見 Authz §02。
+
 批次 4 留下的已知缺口：OpenFGA 關係尚未由管線同步（S2 前必做，見 Backlog §03「之後」）；正式登入（OIDC）未定，目前只有本機用的靜態 token；物件詳情的耗料、證據、時間軸後端尚未回傳。
 
 ## 指令

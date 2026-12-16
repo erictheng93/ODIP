@@ -159,22 +159,10 @@ func (s *Service) Me(ctx context.Context, id ports.Identity) (api.Me, error) {
 		me.CanViewSources = me.CanViewSources || ok
 	}
 	// 只列出本租戶實際存在的據點。來自其他租戶的授權關係在這裡被 RLS 擋掉。
-	names := map[string]string{}
-	err = s.DB.Read(ctx, id.Tenant, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `select site_id::text,coalesce(min(attrs->>'site'),site_id::text) from object_current
- where object_type='work_order' and site_id=any($1::uuid[]) group by site_id`, candidates)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var site, name string
-			if err = rows.Scan(&site, &name); err != nil {
-				return err
-			}
-			names[site] = name
-		}
-		return rows.Err()
+	var names map[string]string
+	err = s.DB.Read(ctx, id.Tenant, func(tx pgx.Tx) (err error) {
+		names, err = siteNames(ctx, tx, candidates)
+		return err
 	})
 	if err != nil {
 		return me, err
@@ -192,6 +180,35 @@ func (s *Service) Me(ctx context.Context, id ports.Identity) (api.Me, error) {
 	}
 	sort.Slice(me.Sites, func(i, j int) bool { return me.Sites[i].Name < me.Sites[j].Name })
 	return me, nil
+}
+
+// siteNames 回傳候選據點中本租戶實際有工單的據點與名稱。其他租戶的授權關係在這裡被 RLS 擋掉。
+func siteNames(ctx context.Context, tx pgx.Tx, candidates []string) (map[string]string, error) {
+	names := map[string]string{}
+	rows, err := tx.Query(ctx, `select site_id::text,coalesce(min(attrs->>'site'),site_id::text) from object_current
+ where object_type='work_order' and site_id=any($1::uuid[]) group by site_id`, candidates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var site, name string
+		if err = rows.Scan(&site, &name); err != nil {
+			return nil, err
+		}
+		names[site] = name
+	}
+	return names, rows.Err()
+}
+
+// erpCoverage 回傳目前發佈的 ERP 版本編號與覆蓋時間；尚未發佈時兩者皆為 nil。
+func erpCoverage(ctx context.Context, tx pgx.Tx) (release *int64, covered *time.Time, err error) {
+	err = tx.QueryRow(ctx, `select a.release_id,d.covered_at from active_release a
+ join dataset_version d using(tenant_id,dataset,version) where d.source_id='erp'`).Scan(&release, &covered)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, nil
+	}
+	return release, covered, err
 }
 
 // ---- /dashboard ----
@@ -310,6 +327,40 @@ func (s *Service) loadSnapshot(ctx context.Context, id ports.Identity, snapshotI
 	return row, err
 }
 
+// orderScope 決定呼叫者在 scope（已限定為可看總覽的據點）內看得到哪些工單：
+// full 是有整據點清單權的據點，individually 是其餘據點內個別有 can_view 的工單（例如獲派技師）。
+// 兩者皆空回 ErrForbidden。OpenFGA 呼叫都在資料庫交易之外。
+func (s *Service) orderScope(ctx context.Context, id ports.Identity, scope []string) (full, individually []string, err error) {
+	var checks []check
+	for _, site := range scope {
+		checks = append(checks, check{"can_list_work_orders", siteRef(site)})
+	}
+	results, err := s.checkAll(ctx, id, checks)
+	if err != nil {
+		return nil, nil, err
+	}
+	full = []string{}
+	partial := false
+	for i, site := range scope {
+		if results[i] {
+			full = append(full, site)
+		} else {
+			partial = true
+		}
+	}
+	if partial {
+		set, err := s.listObjects(ctx, id, "can_view", "work_order")
+		if err != nil {
+			return nil, nil, err
+		}
+		individually = validUUIDs(set)
+	}
+	if len(full) == 0 && len(individually) == 0 {
+		return nil, nil, ErrForbidden
+	}
+	return full, individually, nil
+}
+
 func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapshotID string, filter *api.CardKind, cursor *string, limit *int) ([]api.WorkOrderSummary, *string, error) {
 	snap, err := s.loadSnapshot(ctx, id, snapshotID)
 	if err != nil {
@@ -340,34 +391,9 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 			scope = append(scope, site)
 		}
 	}
-	var checks []check
-	for _, site := range scope {
-		checks = append(checks, check{"can_list_work_orders", siteRef(site)})
-	}
-	results, err := s.checkAll(ctx, id, checks)
+	full, individually, err := s.orderScope(ctx, id, scope)
 	if err != nil {
 		return nil, nil, err
-	}
-	full := []string{}
-	partial := false
-	for i, site := range scope {
-		if results[i] {
-			full = append(full, site)
-		} else {
-			partial = true
-		}
-	}
-	var individually []string
-	if partial {
-		// 無整據點清單權的據點，只看個別有 can_view 的工單（例如獲派技師）。
-		set, err := s.listObjects(ctx, id, "can_view", "work_order")
-		if err != nil {
-			return nil, nil, err
-		}
-		individually = validUUIDs(set)
-	}
-	if len(full) == 0 && len(individually) == 0 {
-		return nil, nil, ErrForbidden
 	}
 	if scope == nil {
 		scope = []string{}
@@ -486,11 +512,7 @@ func (s *Service) GetWorkOrder(ctx context.Context, id ports.Identity, rawID str
 		if err != nil {
 			return err
 		}
-		err = tx.QueryRow(ctx, `select a.release_id,d.covered_at from active_release a
- join dataset_version d using(tenant_id,dataset,version) where d.source_id='erp'`).Scan(&release, &covered)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
+		release, covered, err = erpCoverage(ctx, tx)
 		return err
 	})
 	if err != nil {

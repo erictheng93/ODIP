@@ -47,8 +47,9 @@ const (
 
 // 欄位對授權的需求。未列出的欄位視為一般欄位。
 var fieldRequirement = map[string]requirement{
-	"technician": needsPII,
-	"amount":     needsAmount,
+	"technician":  needsPII,
+	"uploaded_by": needsPII, // 證據的上傳者是技師身分，與工單的技師欄同級
+	"amount":      needsAmount,
 }
 
 func (g Grants) allows(r requirement) bool {

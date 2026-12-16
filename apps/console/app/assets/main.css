@@ -77,7 +77,7 @@ select:disabled { background: none; box-shadow: none; cursor: default; opacity: 
 .sidebar h2:not(:first-child) { border-top: 1px solid var(--border-color); margin-top: 8px; }
 .sidebar a { display: block; padding: 5px 10px 5px 30px; border-radius: 3px; color: var(--text-primary); }
 .sidebar a:hover { background: var(--bg-stripe); text-decoration: none; }
-.sidebar a.router-link-exact-active { background: rgba(19, 124, 189, 0.12); color: var(--primary-text); }
+.sidebar a.router-link-active { background: rgba(19, 124, 189, 0.12); color: var(--primary-text); }
 
 #main { flex: 1; min-width: 0; padding: var(--content-padding); }
 .loading { color: var(--text-muted); padding: 24px 0; }
@@ -198,3 +198,70 @@ a.cell:hover { box-shadow: var(--card-shadow-hover); text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
   .cell, .table tbody tr, button, .sidebar a { transition: background-color 100ms ease-out, box-shadow 100ms ease-out; }
 }
+
+/* Explorer 與 Dashboard 版型：頁標題加副標、左欄 280px 的雙欄、白色面板、分頁、動作卡 */
+.page-head h1 { font-size: 22px; font-weight: 600; }
+.page-sub { color: var(--text-muted); font-size: 0.9rem; }
+.panel { background: var(--bg-surface); border-radius: 3px; box-shadow: var(--card-shadow); padding: 16px 20px 20px; }
+.panel > h2, .panel .block-head h2 { font-size: 14px; font-weight: 600; }
+.panel > h2 { padding-bottom: 10px; }
+.panel h3 { font-size: 14px; font-weight: 600; padding: 12px 0 6px; }
+.two-panel { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+.two-panel > section { display: grid; gap: 16px; }
+.dash { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; margin-top: 24px; }
+
+.btn { display: block; text-align: center; padding: 5px 10px; border-radius: 3px; color: var(--text-primary); background: #f5f8fa; box-shadow: inset 0 0 0 1px rgba(16, 22, 26, 0.2), inset 0 -1px 0 rgba(16, 22, 26, 0.1); }
+.btn:hover { background: #ebf1f5; text-decoration: none; }
+.btn-primary, .btn-primary:hover { background: var(--primary); color: #fff; box-shadow: inset 0 0 0 1px rgba(16, 22, 26, 0.4), inset 0 -1px 0 rgba(16, 22, 26, 0.2); }
+a.btn-primary:hover { background: var(--primary-text); }
+.block-meta .btn { display: inline-block; margin-left: 12px; }
+.quick { display: grid; gap: 10px; }
+.quick h2 { padding-bottom: 2px; }
+
+.types a { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; margin: 0 -10px; border-radius: 3px; color: var(--text-primary); }
+.types a:hover { background: var(--bg-stripe); text-decoration: none; }
+.types a[aria-current] { background: rgba(19, 124, 189, 0.12); color: var(--primary-text); }
+.pill { display: inline-block; min-width: 20px; padding: 0 7px; border-radius: 10px; background: rgba(138, 155, 168, 0.2); font-size: 12px; line-height: 20px; text-align: center; color: var(--text-primary); font-weight: 400; }
+.pill.unknown::before { content: none; }
+.flag-key { background: rgba(19, 124, 189, 0.15); color: var(--primary-text); }
+
+.tabs { display: flex; gap: 20px; }
+.tabs button { background: none; box-shadow: none; border-radius: 0; padding: 4px 0; min-height: 30px; }
+.tabs button:hover { background: none; color: var(--primary-text); }
+.tabs button[aria-selected='true'] { color: var(--primary-text); box-shadow: inset 0 -3px 0 var(--primary); }
+.table.grid th + th, .table.grid td { box-shadow: inset 1px 0 0 rgba(16, 22, 26, 0.15); }
+.table.grid thead th { box-shadow: inset 0 -1px 0 rgba(16, 22, 26, 0.15); }
+.table.grid thead th + th { box-shadow: inset 1px 0 0 rgba(16, 22, 26, 0.15), inset 0 -1px 0 rgba(16, 22, 26, 0.15); }
+.table td.wrap { white-space: normal; min-width: 16em; }
+.table td.num, .table th.num { text-align: right; }
+code { font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace; font-size: 13px; }
+.back { margin-bottom: -4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips a { display: inline-block; padding: 2px 8px; border-radius: 3px; background: rgba(19, 124, 189, 0.12); }
+
+.toolbar { display: block; margin-bottom: 16px; }
+input[type='search'], input[type='text'] { font: inherit; color: var(--text-primary); width: 100%; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 3px; background: var(--bg-surface); box-shadow: inset 0 0 0 1px rgba(16, 22, 26, 0.2), inset 0 1px 1px rgba(16, 22, 26, 0.2); }
+.toolbar input { max-width: 300px; }
+input:disabled { background: rgba(206, 217, 224, 0.5); box-shadow: none; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.action { margin-bottom: 12px; padding: 12px 16px; }
+.action summary { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; cursor: pointer; list-style: none; }
+.action summary::-webkit-details-marker { display: none; }
+.action summary::after { content: '▸'; color: var(--text-muted); grid-row: 1; grid-column: 3; }
+.action[open] summary::after { content: '▾'; }
+.action-title strong { font-size: 16px; font-weight: 600; margin-right: 6px; }
+.action-title code { color: var(--text-muted); margin-right: 6px; }
+.action-desc { grid-column: 1 / -1; color: var(--text-muted); }
+.action .table { margin-top: 12px; }
+.form { border: 0; margin: 16px 0 0; padding: 16px 0 0; box-shadow: inset 0 1px 0 rgba(16, 22, 26, 0.15); display: grid; gap: 10px; }
+.form legend { float: left; width: 100%; font-weight: 600; padding: 0; }
+.form .notice { margin: 0; }
+.form label { display: grid; grid-template-columns: 180px 1fr; gap: 12px; align-items: center; }
+.form small { display: block; color: var(--text-muted); }
+.form button { justify-self: start; }
+
+@media (max-width: 1100px) { .dash { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .two-panel { grid-template-columns: 1fr; } .form label { grid-template-columns: 1fr; gap: 4px; } }
+/* 很長的顯示鍵（例如證據的內容雜湊）截斷，完整值在屬性裡 */
+.chips a, .flag-key { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.table.grid th a { display: inline-block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
