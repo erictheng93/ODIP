@@ -128,7 +128,7 @@ Set-Mock '{"reset":true}'                 # 回到 09:50 基準
 - 目前只有工單存在 `object_current`。技師、據點、倉料批、證據是讀取時由可見工單推導的（`internal/app/explore.go`），發票草稿沒有資料來源。之後應由管線投影進 `object_current` 與 `object_link`。
 - 可見性規則見 `docs/Operations-Authz.md` §02，待資安簽核。
 - 動作全部標為尚未開放：表單只呈現參數，不能送出，寫入端點在批次 5 至 7。
-- 這個方向與 PRD §01 有衝突，見 `docs/Operations-Readiness.md` 的 D11。
+- 通用平台的方向、順序與護欄見 `docs/Operations-Readiness.md` 的 D11 至 D13，後續工作見 Backlog 批次 8–10。
 
 測試：`npm run api` 含 `TestExplorer…` 各案；`npm run console:test` 與 `npm run console:api` 各有一案 Explorer。跑瀏覽器測試前要先停掉自己開的 `npm run console`，Nuxt 不允許同一目錄同時跑兩個開發伺服器。
 
