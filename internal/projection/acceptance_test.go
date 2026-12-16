@@ -80,7 +80,7 @@ func TestT05(t *testing.T) {
 	var old, parent, manifestKey, sha string
 	var n int
 	query(t, p, `select payload->>'status' from base_history where external_key='A/W-00001' and source_version='1'`, &old)
-	query(t, p, `select parent_version,manifest_key,manifest_sha256,(select count(*) from outbox) from dataset_version where version='v2'`, &parent, &manifestKey, &sha, &n)
+	query(t, p, `select parent_version,manifest_key,manifest_sha256,(select count(*) from outbox where kind='release.published') from dataset_version where version='v2'`, &parent, &manifestKey, &sha, &n)
 	if old != "in_progress" || parent != "v1" || n != 2 {
 		t.Fatal(old, parent, n)
 	}

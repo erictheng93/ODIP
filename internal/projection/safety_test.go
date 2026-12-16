@@ -39,7 +39,7 @@ func TestPublishRollback(t *testing.T) {
 	query(t, p, `select (select count(*) from dataset_version),(select count(*) from base_history),
  (select count(*) from outbox),(select count(*) from source_run where state='failed' and covered_at is null),
  (select status from object_current),(select version from active_release)`, &releases, &histories, &notifications, &failures, &status, &version)
-	if releases != 1 || histories != 1 || notifications != 1 || failures != 1 || status != "in_progress" || version != "v1" {
+	if releases != 1 || histories != 1 || notifications != 2 || failures != 1 || status != "in_progress" || version != "v1" {
 		t.Fatal(releases, histories, notifications, failures, status, version)
 	}
 }

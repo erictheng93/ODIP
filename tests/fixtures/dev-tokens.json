@@ -1,0 +1,11 @@
+{
+  "tokens": [
+    {"token": "dev-token-M1", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "M1"},
+    {"token": "dev-token-M2", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "M2"},
+    {"token": "dev-token-MB", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "MB"},
+    {"token": "dev-token-auditor", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "auditor"},
+    {"token": "dev-token-wall", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "wall"},
+    {"token": "dev-token-T7", "tenant": "fe01ce2a-7fba-c8fa-faed-7c982a04e229", "user": "T7"},
+    {"token": "dev-token-other-M1", "tenant": "795f3202-b17c-b6bc-3d4b-771d8c6c9eaf", "user": "other-M1"}
+  ]
+}

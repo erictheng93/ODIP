@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現況
 
-「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1 骨架已建立（契約產碼、migration、本機 compose、固定時鐘、假 ERP），尚無產品 API、worker、Nuxt。稽核結果在 `docs/audits/`；批次 1（骨架）與批次 2（`internal/domain` 領域規則）皆已稽核通過。批次 3（`internal/projection` 管線與投影，commit `be35599`，缺陷修復 `1ed205e`）稽核通過，無待修項目。下一批是批次 4（唯讀 API、串流、畫面）。`npm run pipeline` 跑整合測試，須緊接在 `npm run reset` 之後。
+「即時營運戰情室」（維修工單垂直戰情室，非通用 Foundry 類平台）。批次 1（骨架）、批次 2（`internal/domain`）、批次 3（`internal/projection`）皆已稽核通過，結果在 `docs/audits/`。批次 4（唯讀 API、SSE、Nuxt 畫面，分支 `feat/batch-4-console`）已實作，這一批由 Claude 實作、使用者另找人獨立稽核。尚無寫入端點與 worker。下一批是批次 5（協作與試算）。
+
+批次 4 留下的已知缺口：OpenFGA 關係尚未由管線同步（S2 前必做，見 Backlog §03「之後」）；正式登入（OIDC）未定，目前只有本機用的靜態 token；物件詳情的耗料、證據、時間軸後端尚未回傳。
 
 ## 指令
 
@@ -18,6 +20,11 @@ go test -v -count=1 ./...
 go test -v -run TestDropReply ./internal/adapters/fakeerp   # 單一測試
 npm run reset                    # 重建容器、Goose up/down/up、載入測資與 FGA 關係，回到 09:50 基準
 node tests/simulator.mjs         # 必須緊接在 reset 之後；會改變時鐘與 ERP 狀態
+npm run pipeline                 # 管線整合測試，緊接在 reset 之後
+npm run api                      # API 與串流整合測試；略過的測試算失敗
+npm run console                  # Nuxt 畫面 http://127.0.0.1:23000，預設用內建模擬 API
+npm run console:test             # 瀏覽器測試（模擬 API）
+npm run console:api              # 瀏覽器測試（真實 API），緊接在 reset 之後
 ```
 
 `go test -race` 在 Windows 需要 cgo，本機跑不了；用 Linux 容器或 CI。`npm run reset` 需要 Docker（Linux 容器）與 `go install github.com/openfga/cli/cmd/fga@v0.6.5`。本機連接埠：PostgreSQL 25432、OpenFGA 28080、S3 29000、模擬器 28090。

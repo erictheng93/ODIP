@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 登入者與可見範圍。頂列的使用者與據點切換用；無權據點不出現 */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dashboard": {
         parameters: {
             query?: never;
@@ -387,9 +404,12 @@ export interface paths {
         };
         /**
          * SSE 失效通知。只傳識別與版本，不傳欄位值
-         * @description 每 15 秒心跳。斷線以 Last-Event-ID 補送，保留 24 小時（提案）。
+         * @description 每 15 秒送一次 event: heartbeat（具名事件，不用註解行，瀏覽器 EventSource 才收得到）。
+         *     斷線以 Last-Event-ID 補送，保留 24 小時（提案）。
          *     游標過期時送 event: reset，客戶端須重新授權並重取全頁。
-         *     一般事件的 data 為 StreamEvent JSON。
+         *     伺服器送出 reset 後即關閉連線；heartbeat 與 reset 的 data 不是 StreamEvent，不含欄位值。
+         *     一般事件的 event 名稱為 StreamEvent.kind，id 為 event_id，data 為 StreamEvent JSON。
+         *     cursor 與 Last-Event-ID 都沒有時，從連線當下之後的事件開始送。
          *
          */
         get: operations["streamEvents"];
@@ -405,6 +425,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Me: {
+            /** @description 顯示用的使用者代號 */
+            user: string;
+            /** @description 至少可看總覽的據點 */
+            sites: {
+                /** @description 可作為 dashboard 的 site 參數 */
+                id: string;
+                name: string;
+                can_list_work_orders: boolean;
+            }[];
+            can_view_sources: boolean;
+        };
         Problem: {
             type: string;
             title: string;
@@ -478,6 +510,8 @@ export interface components {
         };
         WorkOrderSummary: {
             id: string;
+            /** @description 顯示編號，例如 W-1001 */
+            display_key: string;
             site: string;
             official_status: string;
             requested_status?: string | null;
@@ -486,6 +520,8 @@ export interface components {
             tracker?: string | null;
             technician?: string | null;
             flags?: components["schemas"]["CardKind"][];
+            /** @description 因權限被遮罩的欄位名。這些欄位的值為 null，前端顯示「已遮罩」而非「未知」 */
+            masked?: string[];
             revision: number;
         };
         Link: {
@@ -514,6 +550,7 @@ export interface components {
         };
         WorkOrderDetail: {
             id: string;
+            display_key: string;
             revision: number;
             release_id?: string;
             /** @description 鍵為欄位名。受限欄位 status 為 masked 且不含 value */
@@ -692,12 +729,15 @@ export interface components {
             /** Format: date-time */
             uploaded_at?: string;
         };
+        /** @description 失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
+         *     object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
+         *      */
         StreamEvent: {
             event_id: string;
             /** @enum {string} */
             kind: "object_changed" | "alert_changed" | "action_changed" | "source_changed" | "metrics_changed";
-            object_id: string;
-            revision: number;
+            object_id: string | null;
+            revision: number | null;
             release_id?: string | null;
         };
     };
@@ -738,6 +778,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 登入者 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getDashboard: {
         parameters: {
             query?: {

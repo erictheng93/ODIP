@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"pltr/internal/domain"
@@ -37,6 +38,12 @@ func (p Pipeline) SnapshotMetrics(ctx context.Context, id string) (domain.Metric
 	return metrics, err
 }
 
+// 過期門檻。管線快照與 API 讀取共用，避免兩處各寫一份。
+const (
+	ERPThreshold   = 180 * time.Second
+	ShiftThreshold = 26 * time.Hour
+)
+
 // Snapshot 在同一個 MVCC 快照讀取已發佈版本和明細。時間由讀取端傳入。
 // 此處只決定來源新鮮度，權限及其他前提須由上層疊加。
 func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error) {
@@ -46,11 +53,35 @@ func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error
 		return d, err
 	}
 	defer c.Close(ctx)
-	d.Coverage = make(map[string]time.Time)
 	err = p.scoped(ctx, c, pgx.RepeatableRead, func(tx pgx.Tx) error {
+		var err error
+		d, err = LoadMetrics(ctx, tx, p.Tenant, now, nil)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `insert into metric_snapshot(tenant_id,computed_at,release_id,covered_at,metrics)
+ values($1,$2,$3,$4,$5) returning snapshot_id::text`, p.Tenant, now, d.Release, d.Coverage, d.Metrics).Scan(&d.ID)
+	})
+	return d, err
+}
+
+// LoadMetrics 在呼叫端提供的交易內計算指標，不寫入任何資料。
+// 呼叫端負責已設定租戶上下文的 REPEATABLE READ 交易，才能讓版本、水位與明細取自同一視圖。
+// sites 為 nil 表示租戶全部據點，非 nil 則只計入這些據點的工單與操作；來源新鮮度不分據點。
+func LoadMetrics(ctx context.Context, tx pgx.Tx, tenant uuid.UUID, now time.Time, sites []uuid.UUID) (Dashboard, error) {
+	var d Dashboard
+	d.Coverage = make(map[string]time.Time)
+	var scope []string
+	if sites != nil {
+		scope = make([]string, len(sites))
+		for i, id := range sites {
+			scope[i] = id.String()
+		}
+	}
+	err := func() error {
 		s := domain.Snapshot{Now: now}
 		rows, err := tx.Query(ctx, `select a.release_id,a.version,d.source_id,d.covered_at from active_release a
- join dataset_version d using(tenant_id,dataset,version) where a.tenant_id=$1`, p.Tenant)
+ join dataset_version d using(tenant_id,dataset,version) where a.tenant_id=$1`, tenant)
 		if err != nil {
 			return err
 		}
@@ -71,13 +102,13 @@ func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error
 			return err
 		}
 		s.Sources = []domain.Coverage{
-			{ID: "erp", CoveredAt: d.Coverage["erp"], Threshold: 180 * time.Second},
-			{ID: "shift", CoveredAt: d.Coverage["shift"], Threshold: 26 * time.Hour},
+			{ID: "erp", CoveredAt: d.Coverage["erp"], Threshold: ERPThreshold},
+			{ID: "shift", CoveredAt: d.Coverage["shift"], Threshold: ShiftThreshold},
 		}
 		rows, err = tx.Query(ctx, `select a.action_id::text,a.state,min(r.received_at)
  from action_request a left join receipt r using(tenant_id,action_id)
- where a.tenant_id=$1 and a.state in ('accepted','unknown','partial')
- group by a.tenant_id,a.action_id,a.state`, p.Tenant)
+ where a.tenant_id=$1 and a.state in ('accepted','unknown','partial') and ($2::uuid[] is null or a.site_id=any($2))
+ group by a.tenant_id,a.action_id,a.state`, tenant, scope)
 		if err != nil {
 			return err
 		}
@@ -106,7 +137,8 @@ func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error
  and b.sku=o.attrs->>'sku' and b.lot=o.attrs->>'lot' and b.base_uom='EA'
  left join action_request a on a.tenant_id=o.tenant_id and a.work_order_id=o.object_id
  and a.operation='complete' and a.state in ('submitted','queued','dispatching','accepted','unknown','partial')
- where o.tenant_id=$1 and o.object_type='work_order' and o.frozen_reason is distinct from 'tombstone'`, p.Tenant)
+ where o.tenant_id=$1 and o.object_type='work_order' and o.frozen_reason is distinct from 'tombstone'
+ and ($2::uuid[] is null or o.site_id=any($2))`, tenant, scope)
 		if err != nil {
 			return err
 		}
@@ -156,8 +188,7 @@ func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error
 			action.Reason = "stale_source"
 		}
 		d.AvailableActions = []ActionAvailability{action}
-		return tx.QueryRow(ctx, `insert into metric_snapshot(tenant_id,computed_at,release_id,covered_at,metrics)
- values($1,$2,$3,$4,$5) returning snapshot_id::text`, p.Tenant, now, d.Release, d.Coverage, d.Metrics).Scan(&d.ID)
-	})
+		return nil
+	}()
 	return d, err
 }

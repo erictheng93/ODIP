@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { ready } from './ready.mjs'
 
 function run(bin,args,options={}) {
@@ -38,6 +39,20 @@ s3('','-X','PUT')
 s3('/demo/A/D8','-X','PUT','--data-binary','D8')
 assert.equal(s3('/demo/A/D8'),'D8')
 
+// OpenFGA 的物件識別與資料庫同一套規則：租戶、據點、工單都是 md5 衍生的 UUID，
+// 與 tests/fixtures/reset.sql 的 md5(...)::uuid 一致。authz.yaml 保留可讀的名稱，載入時才轉換。
+const md5uuid=(s)=>{const h=createHash('md5').update(s).digest('hex');return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')}
+function fgaRef(ref){
+  const [type,name]=ref.split(/:(.*)/s)
+  const [org,...rest]=name.split('-')
+  switch(type){
+    case 'tenant': return 'tenant:'+md5uuid(name)
+    case 'site': return 'site:'+md5uuid(org+rest[0])
+    case 'work_order': return 'work_order:'+md5uuid(org+rest[0]+rest.slice(1).join('-'))
+    case 'source': return 'source:'+md5uuid(org)+'_'+rest.join('-')
+    default: return ref
+  }
+}
 const api='http://127.0.0.1:28080'
 await ready(api+'/healthz')
 async function post(path,data){
@@ -48,10 +63,10 @@ async function post(path,data){
 const {id}=await post('/stores',{name:'pltr'})
 const store='/stores/'+id
 const {authorization_model_id}=await post(store+'/authorization-models',schema)
-const tuple_keys=JSON.parse(readFileSync('tests/fixtures/authz.yaml','utf8'))
+const tuple_keys=JSON.parse(readFileSync('tests/fixtures/authz.yaml','utf8')).map(t=>({...t,user:fgaRef(t.user),object:fgaRef(t.object)}))
 await post(store+'/write',{authorization_model_id,writes:{tuple_keys}})
 for(const [name,site,allowed] of [['T7','demo-A',true],['M1','demo-A',true],['M1','demo-B',false],['other-M1','demo-A',false],['M1','other-A',false],['wall','demo-A',false],['U1','demo-A',false]]){
-  const tuple_key={user:'user:'+name,relation:'can_view',object:'work_order:'+site+'-W-1001'}
+  const tuple_key={user:'user:'+name,relation:'can_view',object:fgaRef('work_order:'+site+'-W-1001')}
   assert.equal((await post(store+'/check',{authorization_model_id,tuple_key})).allowed,allowed,name+' '+site)
 }
 writeFileSync('.local/store.json',JSON.stringify({id,authorization_model_id}))

@@ -13,6 +13,20 @@ security:
   - oidc: []
 
 paths:
+  /me:
+    get:
+      operationId: getMe
+      x-status: proposed
+      summary: 登入者與可見範圍。頂列的使用者與據點切換用；無權據點不出現
+      responses:
+        '200':
+          description: 登入者
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401': {$ref: '#/components/responses/Problem'}
+        default: {$ref: '#/components/responses/Problem'}
+
   /dashboard:
     get:
       operationId: getDashboard
@@ -552,9 +566,12 @@ paths:
       x-status: baseline
       summary: SSE 失效通知。只傳識別與版本，不傳欄位值
       description: |
-        每 15 秒心跳。斷線以 Last-Event-ID 補送，保留 24 小時（提案）。
+        每 15 秒送一次 event: heartbeat（具名事件，不用註解行，瀏覽器 EventSource 才收得到）。
+        斷線以 Last-Event-ID 補送，保留 24 小時（提案）。
         游標過期時送 event: reset，客戶端須重新授權並重取全頁。
-        一般事件的 data 為 StreamEvent JSON。
+        伺服器送出 reset 後即關閉連線；heartbeat 與 reset 的 data 不是 StreamEvent，不含欄位值。
+        一般事件的 event 名稱為 StreamEvent.kind，id 為 event_id，data 為 StreamEvent JSON。
+        cursor 與 Last-Event-ID 都沒有時，從連線當下之後的事件開始送。
       parameters:
         - {name: Last-Event-ID, in: header, schema: {type: string}}
         - {name: cursor, in: query, schema: {type: string}, description: 初次連線用 dashboard 回傳的 stream_cursor}
@@ -618,6 +635,23 @@ components:
           schema: {$ref: '#/components/schemas/Alert'}
 
   schemas:
+    Me:
+      type: object
+      required: [user, sites, can_view_sources]
+      properties:
+        user: {type: string, description: 顯示用的使用者代號}
+        sites:
+          type: array
+          description: 至少可看總覽的據點
+          items:
+            type: object
+            required: [id, name, can_list_work_orders]
+            properties:
+              id: {type: string, description: 可作為 dashboard 的 site 參數}
+              name: {type: string}
+              can_list_work_orders: {type: boolean}
+        can_view_sources: {type: boolean}
+
     Problem:
       type: object
       required: [type, title, status, code, trace_id, retryable]
@@ -718,9 +752,10 @@ components:
 
     WorkOrderSummary:
       type: object
-      required: [id, site, official_status, revision]
+      required: [id, display_key, site, official_status, revision]
       properties:
         id: {type: string}
+        display_key: {type: string, description: 顯示編號，例如 W-1001}
         site: {type: string}
         official_status: {type: string}
         requested_status: {type: string, nullable: true}
@@ -728,6 +763,7 @@ components:
         tracker: {type: string, nullable: true}
         technician: {type: string, nullable: true}
         flags: {type: array, items: {$ref: '#/components/schemas/CardKind'}}
+        masked: {type: array, items: {type: string}, description: 因權限被遮罩的欄位名。這些欄位的值為 null，前端顯示「已遮罩」而非「未知」}
         revision: {type: integer}
 
     Link:
@@ -761,9 +797,10 @@ components:
 
     WorkOrderDetail:
       type: object
-      required: [id, revision, fields, available_actions]
+      required: [id, display_key, revision, fields, available_actions]
       properties:
         id: {type: string}
+        display_key: {type: string}
         revision: {type: integer}
         release_id: {type: string}
         fields:
@@ -964,10 +1001,13 @@ components:
 
     StreamEvent:
       type: object
+      description: |
+        失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
+        object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
       required: [event_id, kind, object_id, revision]
       properties:
         event_id: {type: string}
         kind: {type: string, enum: [object_changed, alert_changed, action_changed, source_changed, metrics_changed]}
-        object_id: {type: string}
-        revision: {type: integer}
+        object_id: {type: string, nullable: true}
+        revision: {type: integer, nullable: true}
         release_id: {type: string, nullable: true}
