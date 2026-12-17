@@ -21,6 +21,7 @@ type Dashboard struct {
 	Release          int64                `json:"release_id"`
 	Coverage         map[string]time.Time `json:"covered_at"`
 	Metrics          domain.Metrics       `json:"metrics"`
+	OrderIDs         []string             `json:"-"`
 	AvailableActions []ActionAvailability `json:"available_actions"`
 }
 
@@ -70,6 +71,7 @@ func (p Pipeline) Snapshot(ctx context.Context, now time.Time) (Dashboard, error
 // sites 為 nil 表示租戶全部據點，非 nil 則只計入這些據點的工單與操作；來源新鮮度不分據點。
 func LoadMetrics(ctx context.Context, tx pgx.Tx, tenant uuid.UUID, now time.Time, sites []uuid.UUID) (Dashboard, error) {
 	var d Dashboard
+	d.OrderIDs = []string{}
 	d.Coverage = make(map[string]time.Time)
 	var scope []string
 	if sites != nil {
@@ -138,7 +140,8 @@ func LoadMetrics(ctx context.Context, tx pgx.Tx, tenant uuid.UUID, now time.Time
  left join action_request a on a.tenant_id=o.tenant_id and a.work_order_id=o.object_id
  and a.operation='complete' and a.state in ('submitted','queued','dispatching','accepted','unknown','partial')
  where o.tenant_id=$1 and o.object_type='work_order' and o.frozen_reason is distinct from 'tombstone'
- and ($2::uuid[] is null or o.site_id=any($2))`, tenant, scope)
+ and ($2::uuid[] is null or o.site_id=any($2))
+ order by o.due_at nulls last,o.display_key,o.object_id`, tenant, scope)
 		if err != nil {
 			return err
 		}
@@ -177,6 +180,7 @@ func LoadMetrics(ctx context.Context, tx pgx.Tx, tenant uuid.UUID, now time.Time
 				}
 			}
 			s.Orders = append(s.Orders, o)
+			d.OrderIDs = append(d.OrderIDs, o.ID)
 		}
 		if err = rows.Err(); err != nil {
 			return err

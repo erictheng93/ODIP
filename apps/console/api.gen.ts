@@ -45,7 +45,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 依快照鑽取工單明細 */
+        /**
+         * 依快照鑽取工單明細
+         * @description 快照固定工單及其期限、顯示鍵、識別碼的排序。每頁依目前授權回傳最新欄位。
+         */
         get: operations["listWorkOrders"];
         put?: never;
         post?: never;
@@ -878,7 +881,8 @@ export interface components {
             links: components["schemas"]["ObjectLink"][];
         };
         /** @description 失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
-         *     object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
+         *     object_id 與 revision 為 null，以 release_id 表示新的發佈版本。
+         *     僅可看資料健康時改送 source_changed，三個欄位皆無值。其餘事件須有 object_id 與 revision。
          *      */
         StreamEvent: {
             event_id: string;
@@ -1544,7 +1548,10 @@ export interface operations {
     };
     getRun: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 建置編號只在來源內唯一。省略時若多個來源使用同一編號，回傳 404。 */
+                source_id?: string;
+            };
             header?: never;
             path: {
                 id: components["parameters"]["Id"];

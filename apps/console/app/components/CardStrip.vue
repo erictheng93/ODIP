@@ -5,8 +5,15 @@ import type { S, CardKind } from '~/utils/format'
 // 六張指標卡。大螢幕用 plain：不產生任何連結或按鈕。
 const props = defineProps<{ dashboard: S['Dashboard'], plain?: boolean, active?: CardKind }>()
 
-const cards = computed(() =>
-  CARD_KINDS.map(kind => props.dashboard.cards.find(c => c.kind === kind) ?? { kind, value: null, unknown_reason: '伺服器未提供這項指標' }))
+const { me } = useSession()
+const cards = computed(() => CARD_KINDS.map(kind => {
+  const { cards, snapshot_id, computed_at } = props.dashboard
+  const card = cards.find(c => c.kind === kind) ?? { kind, value: null, unknown_reason: '伺服器未提供這項指標' }
+  const to = kind === 'stale_sources'
+    ? (me.value?.can_view_sources ? '/sources' : null)
+    : { path: '/work-orders', query: { snapshot_id, filter: kind, at: computed_at } }
+  return { ...card, to: props.plain ? null : to }
+}))
 
 // 伺服器回的是機器碼，畫面要給人看得懂的原因。
 const REASON: Record<string, string> = { incomplete_inputs: '來源尚未有成功覆蓋紀錄' }
@@ -17,13 +24,13 @@ const URGENT: CardKind[] = ['overdue', 'due_soon', 'shortage', 'writeback_pendin
 <template>
   <section class="strip" aria-label="指標">
     <component
-      :is="plain ? 'div' : NuxtLink"
+      :is="c.to ? NuxtLink : 'div'"
       v-for="c in cards"
       :key="c.kind"
       class="cell"
       :class="{ on: active === c.kind, hot: !!c.value && URGENT.includes(c.kind), quiet: c.value === 0 }"
       :data-card="c.kind"
-      v-bind="plain ? {} : { to: { path: '/work-orders', query: { snapshot_id: dashboard.snapshot_id, filter: c.kind, at: dashboard.computed_at } } }"
+      v-bind="c.to ? { to: c.to } : {}"
     >
       <span class="cell-label">{{ CARD_LABEL[c.kind] }}</span>
       <!-- 未知不補 0 -->

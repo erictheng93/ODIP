@@ -390,6 +390,31 @@ func TestInterleavedTenantsDoNotLeak(t *testing.T) {
 	}
 }
 
+// T13：翻頁之間第一張工單延後到期，原快照仍依最初的期限順序逐筆回傳。
+func TestSnapshotOrderAcrossPages(t *testing.T) {
+	e := newEnv(t, fast, 4)
+	w := newWorld(t, e, map[string]int{"A": 2})
+	token, ref := w.user("sup")
+	w.relate(ref, "supervisor", w.siteRef("A"))
+	path := "/work-orders?snapshot_id=" + w.dashboard(token, "").SnapshotId + "&limit=1"
+	type page struct {
+		Items []api.WorkOrderSummary `json:"items"`
+		Next  *string                `json:"next_cursor"`
+	}
+	var first, second page
+	e.get(t, token, path).json(t, &first)
+	if len(first.Items) != 1 || first.Items[0].DisplayKey != "W-00001" || first.Next == nil {
+		t.Fatalf("first page: %+v", first)
+	}
+	changed := event("A", 1, 2, "in_progress")
+	changed.Due = []byte(`"2026-12-16T10:30:00+08:00"`)
+	w.publish(changed)
+	e.get(t, token, path+"&cursor="+*first.Next).json(t, &second)
+	if len(second.Items) != 1 || second.Items[0].DisplayKey != "W-00002" || second.Next != nil {
+		t.Fatalf("second page: %+v", second)
+	}
+}
+
 // 410：不存在、亂碼、到期、別人的快照都是同一個答案。
 func TestSnapshotGone(t *testing.T) {
 	e := fixtureEnv(t)

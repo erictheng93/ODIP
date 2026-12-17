@@ -9,6 +9,7 @@ const required = {
     'TestT24ReadEndpoints', 'TestUnauthenticated', 'TestOtherOperationsAreNotImplemented',
     'TestFailClosedWhenAuthorizationDown', 'TestInterleavedTenantsDoNotLeak', 'TestSnapshotGone',
     'TestDashboardAsOfAndUnknown', 'TestStaleSourceDisablesComplete', 'TestSourcesNeverExposeRawErrors',
+    'TestSourceScopedRuns', 'TestSnapshotOrderAcrossPages',
     'TestStreamPayloadHasNoFieldValues', 'TestStreamHeartbeatIsNamedEvent', 'TestStreamResume',
     'TestStreamExpiredCursorGetsReset', 'TestStreamAuthorizationPerEvent', 'TestStreamRevocationStopsNextEvent',
     'TestStreamFailsClosedAndLosesNothing', 'TestStreamOverflowResets', 'TestStreamReleasesResourcesOnDisconnect',

@@ -202,7 +202,8 @@ const cases = {
       seen.push(at)
     }
     assert.ok(seen.every(s => s.outline !== 'none'), '有焦點框不可見的元素')
-    assert.equal(seen.filter(s => s.card).length, 6)
+    assert.equal(seen.filter(s => s.card).length, 5)
+    assert.equal(await page.locator('[data-card="stale_sources"]').getAttribute('href'), null)
     assert.ok(seen.some(s => s.text === 'W-1001'))
     // 用鍵盤從清單進詳情並展開欄位來源
     await page.locator('[data-row="W-1001"] a').focus()
@@ -213,11 +214,20 @@ const cases = {
   },
 
   async '資料健康與物件詳情'() {
-    await mock({ set: { role: 'auditor' } })
-    const page = await open('/sources')
+    await mock({ set: { role: 'auditor', staleErp: true } })
+    const page = await open()
+    await live(page)
+    await page.locator('[data-card="stale_sources"].hot').click()
+    await page.waitForURL('**/sources')
+    await page.locator('[data-source="erp"] .flag-src-stale').waitFor()
+    // T15：成功發佈只送 metrics_changed，留在原頁也要恢復正常。
+    await mock({ set: { staleErp: false } })
+    await page.locator('[data-source="erp"] .flag-src-fresh').waitFor({ timeout: 5000 })
     await page.locator('[data-source="shift"]').waitFor()
     assert.match(await page.locator('[data-source="erp"]').innerText(), /ERP 工單[\s\S]*正常[\s\S]*v42/)
+    const request = page.waitForRequest(r => r.url().includes('/runs/run-15'))
     await page.locator('[data-source="shift"] button').click()
+    assert.equal(new URL((await request).url()).searchParams.get('source_id'), 'shift')
     await page.getByText('同名不同人：2 列').waitFor()
     await shot(page, 'sources')
     await mock({ reset: true })
