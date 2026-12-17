@@ -11,6 +11,32 @@ import (
 	"pltr/internal/projection"
 )
 
+// T15、T24：平台維運沒有據點總覽權，仍能收到更新並查閱各來源的同名建置。
+func TestSourceScopedRuns(t *testing.T) {
+	e := newEnv(t, fast, 4)
+	w := newWorld(t, e, map[string]int{"A": 1})
+	token, ref := w.user("ops")
+	w.relate(ref, "platform_ops", "tenant:"+w.tenant.String())
+	s := e.open(t, token, "", "")
+	shift := projection.Batch{Run: "r1", Source: "shift", Mode: "delta", Through: 1, CoveredAt: base, Pages: 1,
+		Fetch: func(context.Context, int) ([]byte, error) { return nil, nil }}
+	if _, err := w.p.Run(t.Context(), shift); err != nil {
+		t.Fatal(err)
+	}
+	if ev := eventsOf(t, s, 1)[0]; ev.Kind != api.SourceChanged || ev.ReleaseId != nil || ev.ObjectId != nil || ev.Revision != nil {
+		t.Fatalf("unexpected source notification: %+v", ev)
+	}
+	for _, source := range []string{"erp", "shift"} {
+		var run api.Run
+		e.get(t, token, "/runs/r1?source_id="+source).json(t, &run)
+		if run.SourceId != source || run.RunId != "r1" {
+			t.Fatalf("expected %s/r1, got %+v", source, run)
+		}
+	}
+	problemOf(t, e.get(t, token, "/runs/r1"), 404, "not_found")
+	problemOf(t, e.get(t, token, "/runs/r1?source_id=missing"), 404, "not_found")
+}
+
 func actionOf(t *testing.T, d api.WorkOrderDetail, name api.AvailableActionName) api.AvailableAction {
 	t.Helper()
 	for _, a := range d.AvailableActions {

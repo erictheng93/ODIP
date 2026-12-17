@@ -128,14 +128,18 @@ func (s *Service) Deliver(ctx context.Context, id ports.Identity, e OutboxEvent)
 		if err != nil {
 			return out, false, err
 		}
-		if len(allowed) == 0 {
-			return out, false, nil
-		}
 		var visible bool
-		err = s.DB.Read(ctx, id.Tenant, func(tx pgx.Tx) error {
-			return tx.QueryRow(ctx, `select exists(select 1 from object_current where site_id=any($1::uuid[]))`, validUUIDs(allowed)).Scan(&visible)
-		})
-		return out, visible, err
+		if len(allowed) > 0 {
+			err = s.DB.Read(ctx, id.Tenant, func(tx pgx.Tx) error {
+				return tx.QueryRow(ctx, `select exists(select 1 from object_current where site_id=any($1::uuid[]))`, validUUIDs(allowed)).Scan(&visible)
+			})
+			if err != nil || visible {
+				return out, visible, err
+			}
+		}
+		// 平台維運可看資料健康，沒有據點總覽權。只通知重讀，不附版本或物件。
+		sources, err := s.viewableSources(ctx, id)
+		return api.StreamEvent{EventId: e.EventID, Kind: api.SourceChanged}, len(sources) > 0, err
 	}
 	return out, false, nil
 }

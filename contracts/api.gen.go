@@ -649,7 +649,8 @@ type StaleSource struct {
 }
 
 // StreamEvent 失效通知，只含識別與版本，不含任何欄位值。metrics_changed 不針對單一物件，
-// object_id 與 revision 為 null，以 release_id 表示新的發佈版本；其餘事件兩者必有值。
+// object_id 與 revision 為 null，以 release_id 表示新的發佈版本。
+// 僅可看資料健康時改送 source_changed，三個欄位皆無值。其餘事件須有 object_id 與 revision。
 type StreamEvent struct {
 	EventId   string          `json:"event_id"`
 	Kind      StreamEventKind `json:"kind"`
@@ -889,6 +890,12 @@ type ListObjectsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetRunParams defines parameters for GetRun.
+type GetRunParams struct {
+	// SourceId 建置編號只在來源內唯一。省略時若多個來源使用同一編號，回傳 404。
+	SourceId *string `form:"source_id,omitempty" json:"source_id,omitempty"`
+}
+
 // CreateScenarioJSONBody defines parameters for CreateScenario.
 type CreateScenarioJSONBody struct {
 	Lines []ConsumptionLine `json:"lines"`
@@ -1108,7 +1115,7 @@ type ServerInterface interface {
 	GetOntology(w http.ResponseWriter, r *http.Request)
 	// 建置結果：水位、分片統計、隔離原因、版本與血緣
 	// (GET /runs/{id})
-	GetRun(w http.ResponseWriter, r *http.Request, id Id)
+	GetRun(w http.ResponseWriter, r *http.Request, id Id, params GetRunParams)
 	// 試算。不占料、不送 ERP，10 分鐘到期
 	// (POST /scenarios)
 	CreateScenario(w http.ResponseWriter, r *http.Request)
@@ -2192,8 +2199,19 @@ func (siw *ServerInterfaceWrapper) GetRun(w http.ResponseWriter, r *http.Request
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRunParams
+
+	// ------------- Optional query parameter "source_id" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "source_id", r.URL.Query(), &params.SourceId)
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "source_id", Err: err})
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetRun(w, r, id)
+		siw.Handler.GetRun(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {

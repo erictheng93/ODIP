@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { S } from '~/utils/format'
 
-const { data, error, loading, load } = useLoad<{ items: S['SourceHealth'][] }>(() => apiGet('/sources'), { on: ev => ev.kind === 'source_changed' })
+const { data, error, loading, load } = useLoad<{ items: S['SourceHealth'][] }>(() => apiGet('/sources'), {
+  on: ev => ev.kind === 'source_changed' || ev.kind === 'metrics_changed',
+})
 load()
 
 const STATUS: Record<S['SourceHealth']['status'], string> = { fresh: '正常', stale: '過期', failing: '失敗', unknown: '未知' }
@@ -11,18 +13,21 @@ const RUN: Record<S['Run']['state'], string> = { running: '執行中', landed: '
 const open = ref<string | null>(null)
 const run = shallowRef<S['Run'] | null>(null)
 const runError = ref(false)
-async function toggle(s: S['SourceHealth']) {
-  if (open.value === s.source_id) return (open.value = null)
-  open.value = s.source_id
+const selectedRun = computed(() => data.value?.items.find(s => s.source_id === open.value)?.last_good_run_id)
+watch([open, selectedRun], async ([source, id], _, onCleanup) => {
   run.value = null
   runError.value = false
+  if (!source || !id) return
+  let current = true
+  onCleanup(() => { current = false })
   try {
-    run.value = await apiGet(`/runs/${encodeURIComponent(s.last_good_run_id!)}`)
+    const result = await apiGet<S['Run']>(`/runs/${encodeURIComponent(id)}`, { source_id: source })
+    if (current) run.value = result
   }
   catch {
-    runError.value = true
+    if (current) runError.value = true
   }
-}
+})
 </script>
 
 <template>
@@ -50,11 +55,11 @@ async function toggle(s: S['SourceHealth']) {
               <td class="num">{{ s.quarantined_rows ?? '未知' }}</td>
               <td class="num">{{ s.affected_objects ?? '未知' }}</td>
               <td>
-                <button v-if="s.last_good_run_id" type="button" :aria-expanded="open === s.source_id" @click="toggle(s)">{{ s.last_good_run_id }}</button>
+                <button v-if="s.last_good_run_id" type="button" :aria-expanded="open === s.source_id" @click="open = open === s.source_id ? null : s.source_id">{{ s.last_good_run_id }}</button>
                 <span v-else>沒有</span>
               </td>
             </tr>
-            <tr v-if="open === s.source_id" class="run">
+            <tr v-if="open === s.source_id && selectedRun" class="run">
               <td colspan="8">
                 <p v-if="runError" role="alert">無法載入這次建置</p>
                 <p v-else-if="!run" role="status">載入中</p>

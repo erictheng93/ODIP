@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -271,7 +272,7 @@ func (s *Service) Dashboard(ctx context.Context, id ports.Identity, site *string
 		var snapshot string
 		err = tx.QueryRow(ctx, `insert into metric_snapshot(tenant_id,computed_at,release_id,covered_at,metrics,site_ids,owner)
  values($1,$2,$3,$4,$5,$6::uuid[],$7) returning snapshot_id::text`,
-			id.Tenant, now, d.Release, d.Coverage, d.Metrics, scopeIDs, id.User).Scan(&snapshot)
+			id.Tenant, now, d.Release, d.Coverage, snapshotMetrics{d.Metrics, d.OrderIDs}, scopeIDs, id.User).Scan(&snapshot)
 		if err != nil {
 			return err
 		}
@@ -296,9 +297,15 @@ func (s *Service) Dashboard(ctx context.Context, id ports.Identity, site *string
 
 // ---- /work-orders ----
 
+// 沿用指標 JSON 的原欄位，另存同一交易內依期限排序的工單識別碼。
+type snapshotMetrics struct {
+	domain.Metrics
+	OrderIDs []string `json:"order_ids"`
+}
+
 type snapshotRow struct {
-	metrics domain.Metrics
-	sites   []string
+	snapshotMetrics
+	sites []string
 }
 
 func (s *Service) loadSnapshot(ctx context.Context, id ports.Identity, snapshotID string) (snapshotRow, error) {
@@ -311,7 +318,7 @@ func (s *Service) loadSnapshot(ctx context.Context, id ports.Identity, snapshotI
 		var expired bool
 		err := tx.QueryRow(ctx, `select metrics,coalesce(site_ids,'{}')::text[],coalesce(owner,''),
  now()-created_at > make_interval(secs => $2) from metric_snapshot where snapshot_id=$1::uuid`,
-			snapshotID, s.SnapshotTTL.Seconds()).Scan(&row.metrics, &row.sites, &owner, &expired)
+			snapshotID, s.SnapshotTTL.Seconds()).Scan(&row.snapshotMetrics, &row.sites, &owner, &expired)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrGone
 		}
@@ -319,7 +326,7 @@ func (s *Service) loadSnapshot(ctx context.Context, id ports.Identity, snapshotI
 			return err
 		}
 		// 別人的快照與到期的快照對呼叫者都是「已到期」，不洩漏存在。
-		if expired || owner != id.User {
+		if expired || owner != id.User || row.OrderIDs == nil {
 			return ErrGone
 		}
 		return nil
@@ -366,11 +373,13 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 	if err != nil {
 		return nil, nil, err
 	}
-	offset := 0
-	if cursor != nil {
-		if offset, err = DecodeOffset(*cursor); err != nil {
-			return nil, nil, err
+	ids := snap.OrderIDs
+	if cursor != nil && *cursor != "" {
+		pos := slices.Index(ids, *cursor)
+		if pos < 0 {
+			return nil, nil, ErrInvalid
 		}
+		ids = ids[pos+1:]
 	}
 	n := 50
 	if limit != nil {
@@ -403,7 +412,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 	restrict := false
 	if filter != nil {
 		restrict = true
-		for k := range Members(snap.metrics, *filter).Yes {
+		for k := range Members(snap.Metrics, *filter).Yes {
 			members = append(members, k)
 		}
 	}
@@ -441,13 +450,14 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 		}
 		r, err := tx.Query(ctx, `select object_id::text,display_key,site_id::text,status,pending_status,due_at,revision,
  base_version,frozen_reason,attrs,provenance
- from object_current
+ from unnest($6::uuid[]) with ordinality as snapshot(id, position)
+ join object_current on object_id=snapshot.id
  where object_type='work_order' and frozen_reason is distinct from 'tombstone'
   and ($1::uuid[] is null or object_id=any($1))
   and site_id=any($2::uuid[])
   and (site_id=any($3::uuid[]) or object_id=any($4::uuid[]))
- order by due_at nulls last,display_key,object_id
- limit $5 offset $6`, memberArg, scope, full, individually, n+1, offset)
+ order by snapshot.position
+ limit $5`, memberArg, scope, full, individually, n+1, ids)
 		if err != nil {
 			return err
 		}
@@ -467,7 +477,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 	var next *string
 	if len(rows) > n {
 		rows = rows[:n]
-		v := EncodeOffset(offset + n)
+		v := rows[n-1].ID
 		next = &v
 	}
 
@@ -483,7 +493,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, id ports.Identity, snapsho
 	items := make([]api.WorkOrderSummary, len(rows))
 	for i, w := range rows {
 		summary := Summary(w)
-		flags := Flags(snap.metrics, w.ID)
+		flags := Flags(snap.Metrics, w.ID)
 		summary.Flags = &flags
 		items[i] = MaskSummary(summary, Grants{PII: granted[i]})
 	}
@@ -635,7 +645,7 @@ func (s *Service) Sources(ctx context.Context, id ports.Identity) ([]api.SourceH
 	return items, err
 }
 
-func (s *Service) GetRun(ctx context.Context, id ports.Identity, runID string) (api.Run, error) {
+func (s *Service) GetRun(ctx context.Context, id ports.Identity, runID string, sourceID *string) (api.Run, error) {
 	var out api.Run
 	var raw struct {
 		source, mode, state               string
@@ -649,12 +659,15 @@ func (s *Service) GetRun(ctx context.Context, id ports.Identity, runID string) (
 		version, parent                   *string
 	}
 	err := s.DB.Consistent(ctx, id.Tenant, func(tx pgx.Tx) error {
-		// run_id 只在來源內唯一。同編號出現在多個來源時取最近的一筆，再以該來源的授權決定可不可見。
+		// 舊客戶端未指定來源時只接受唯一的建置編號。
 		err := tx.QueryRow(ctx, `select r.source_id,r.mode,r.state,r.dry_run,r.cursor_after,r.cursor_through,r.received,r.duplicates,
  r.quarantined,coalesce(array(select jsonb_array_elements_text(r.quarantine_reasons)),'{}'),r.landed_inputs,
  r.started_at,r.finished_at,r.covered_at,d.version,d.parent_version
  from source_run r left join dataset_version d using(tenant_id,source_id,run_id)
- where r.run_id=$1 order by r.started_at desc limit 1`, runID).Scan(&raw.source, &raw.mode, &raw.state, &raw.dryRun, &raw.after, &raw.through,
+ where r.run_id=$1 and ($2::text is null or r.source_id=$2)
+ and ($2 is not null or not exists (
+   select 1 from source_run other where other.run_id=r.run_id and other.source_id<>r.source_id
+ ))`, runID, sourceID).Scan(&raw.source, &raw.mode, &raw.state, &raw.dryRun, &raw.after, &raw.through,
 			&raw.received, &raw.duplicates, &raw.quarantined, &raw.reasons, &raw.inputs, &raw.started, &raw.finished, &raw.covered, &raw.version, &raw.parent)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound

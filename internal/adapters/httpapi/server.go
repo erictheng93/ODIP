@@ -201,8 +201,8 @@ func (s *Server) ListSources(w http.ResponseWriter, r *http.Request) {
 	}{items})
 }
 
-func (s *Server) GetRun(w http.ResponseWriter, r *http.Request, id api.Id) {
-	run, err := s.svc.GetRun(r.Context(), identity(r), id)
+func (s *Server) GetRun(w http.ResponseWriter, r *http.Request, id api.Id, p api.GetRunParams) {
+	run, err := s.svc.GetRun(r.Context(), identity(r), id, p.SourceId)
 	if err != nil {
 		fail(w, r, err)
 		return

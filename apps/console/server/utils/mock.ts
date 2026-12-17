@@ -152,7 +152,11 @@ export function mockGet(path: string, q: Record<string, any>) {
     return o ? { status: 200, body: detail(o), etag: `"${o.revision}"` } : notFound()
   }
   if (path === 'sources') return st.role === 'supervisor' ? notFound() : { status: 200, body: { items: sources() } }
-  if (path.startsWith('runs/')) return runs[path.slice(5)] ? { status: 200, body: runs[path.slice(5)] } : notFound()
+  if (path.startsWith('runs/')) {
+    const run = runs[path.slice(5)]
+    return st.role === 'auditor' && run && (q.source_id === undefined || q.source_id === run.source_id)
+      ? { status: 200, body: run } : notFound()
+  }
   return notFound()
 }
 
